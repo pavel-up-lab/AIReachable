@@ -1,32 +1,34 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { capabilities, resetDemo, runtime, state, type Project } from './demo'
-import type { RuntimeStatus } from '@capability-runtime/core'
+import { useCapabilityRuntime } from '@capability-runtime/vue'
+import { capabilities, createDemoOptions, resetDemo, state, type Project } from './demo'
 
 const prompt = ref('Open Atlas launch, change its status to Done, add a task named Publish release notes, then submit it.')
-const result = ref<RuntimeStatus | null>(null)
-const busy = ref(false)
-const error = ref('')
+// The composable owns the runtime, action state, and cancellation on scope disposal.
+const { status, busy, error, request, confirm, reject } = useCapabilityRuntime(createDemoOptions())
+const showStatus = ref(true)
+const result = computed(() => showStatus.value ? status.value : null)
+const visibleError = computed(() => showStatus.value ? error.value : null)
 const active = computed<Project | undefined>(() => state.projects.find((item) => item.id === state.selectedId))
 const progress = computed(() => result.value && 'completed' in result.value ? result.value.completed.length : 0)
 
-async function run(action: () => Promise<RuntimeStatus> | RuntimeStatus): Promise<void> {
-  busy.value = true
-  error.value = ''
+async function requestPlan(): Promise<void> {
+  showStatus.value = true
   try {
-    result.value = await action()
-  } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : 'Unexpected runtime error'
-  } finally {
-    busy.value = false
-  }
+    await request(prompt.value)
+  } catch { /* The composable exposes the error to the alert below. */ }
+}
+
+async function confirmPlan(): Promise<void> {
+  try {
+    await confirm()
+  } catch { /* The composable exposes the error to the alert below. */ }
 }
 
 function reset(): void {
   if (busy.value || result.value?.status === 'pending') return
   resetDemo()
-  result.value = null
-  error.value = ''
+  showStatus.value = false
 }
 </script>
 
@@ -65,7 +67,7 @@ function reset(): void {
           <div class="section-head"><div><p class="eyebrow">MODEL-PLANNED ACTIONS</p><h2>Assistant</h2></div><span class="pulse">● local endpoint</span></div>
           <label for="prompt" class="label">What would you like to do?</label>
           <textarea id="prompt" v-model="prompt" rows="4" :disabled="busy || result?.status === 'pending'" />
-          <div class="actions"><button class="primary" :disabled="busy || result?.status === 'pending' || !prompt.trim()" @click="run(() => runtime.request(prompt))">{{ busy ? 'Working…' : 'Plan & run' }}</button>
+           <div class="actions"><button class="primary" :disabled="busy || result?.status === 'pending' || !prompt.trim()" @click="requestPlan">{{ busy ? 'Working…' : 'Plan & run' }}</button>
             <button class="secondary" :disabled="busy || result?.status === 'pending'" @click="reset">Reset sample</button></div>
           <p class="hint">Prompts go only to <code>/api/llm/v1</code> on this origin. Vite dev proxies to 127.0.0.1:8080. No API key.</p>
           <div class="divider"></div>
@@ -83,14 +85,14 @@ function reset(): void {
               <p>Effect: {{ result.effect }} · step {{ result.pending.index + 1 }} of {{ result.plan.length }}</p>
               <code>{{ result.pending.step.capability }} {{ JSON.stringify(result.pending.step.args) }}</code>
               <p class="hint">Only clicking Confirm calls the simulated in-memory save. Reject stops the remaining plan. Editing the project before confirming makes the plan stale.</p>
-              <div class="actions"><button class="primary" :disabled="busy" @click="run(() => runtime.confirm())">Confirm local demo submit</button><button class="secondary" :disabled="busy" @click="run(() => runtime.reject())">Reject</button></div>
+               <div class="actions"><button class="primary" :disabled="busy" @click="confirmPlan">Confirm local demo submit</button><button class="secondary" :disabled="busy" @click="reject">Reject</button></div>
             </div>
             <p v-if="result.status === 'failed'" class="failure">Step {{ result.failed.index + 1 }} failed: {{ result.failed.reason }}{{ result.failed.outcomeUnknown ? ' — outcome unknown; inspect state before retrying.' : '' }}</p>
             <p v-if="result.status === 'planner_error' || result.status === 'invalid_plan'" class="failure">{{ result.status === 'planner_error' ? 'Planner unavailable or response failed. Check the local endpoint.' : 'The model returned an invalid plan; no further actions ran.' }}</p>
             <p v-if="result.status === 'rejected'" class="muted">Rejected {{ result.declined.step.capability }}; remaining steps did not run.</p>
             <p v-if="'unattempted' in result && result.unattempted.length" class="muted">{{ result.unattempted.length }} step(s) not yet executed.</p>
           </template>
-          <p v-if="error" class="failure" role="alert">{{ error }}</p>
+           <p v-if="visibleError" class="failure" role="alert">{{ visibleError.message }}</p>
         </aside>
       </div>
     </main>

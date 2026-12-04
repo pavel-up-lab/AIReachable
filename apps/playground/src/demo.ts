@@ -1,5 +1,5 @@
 import { reactive, toRaw } from 'vue'
-import { CapabilityRuntime, type Capability, type Planner } from '@capability-runtime/core'
+import { CapabilityRuntime, type Capability, type Planner, type RuntimeOptions } from '@capability-runtime/core'
 import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
 
 export type Project = {
@@ -131,10 +131,10 @@ const submit: Capability<{ projectId: string }> = {
 
 export const capabilities = [navigate, changeField, addTask, submit]
 
-export function createDemoRuntime(planner: Planner = createOpenAICompatibleProvider({
+export function createDemoOptions(planner: Planner = createOpenAICompatibleProvider({
   baseUrl: '/api/llm/v1', model: 'qwen3.8-flash-next-q2_0',
-})): CapabilityRuntime {
-  return new CapabilityRuntime({
+})): RuntimeOptions {
+  return {
     planner,
     capabilities,
     getContext: () => ({
@@ -143,7 +143,9 @@ export function createDemoRuntime(planner: Planner = createOpenAICompatibleProvi
       projects: state.projects.map(({ id, name, summary, details, tasks, savedRevision }) =>
         ({ id, name, summary, details: { ...details }, tasks: tasks.map(({ id, title }) => ({ id, title })), savedRevision })),
     }),
-  })
+  }
 }
 
-export const runtime = createDemoRuntime()
+export function createDemoRuntime(planner?: Planner): CapabilityRuntime {
+  return new CapabilityRuntime(createDemoOptions(planner))
+}

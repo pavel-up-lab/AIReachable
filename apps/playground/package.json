@@ -12,6 +12,7 @@
   "dependencies": {
     "@capability-runtime/core": "workspace:*",
     "@capability-runtime/provider-openai-compatible": "workspace:*",
+    "@capability-runtime/vue": "workspace:*",
     "vue": "^3.5.0"
   },
   "devDependencies": {

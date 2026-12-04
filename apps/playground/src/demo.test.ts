@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { capabilities, createDemoRuntime, resetDemo, savedCopy, state } from './demo'
+import { effectScope, watchEffect } from 'vue'
+import { useCapabilityRuntime } from '@capability-runtime/vue'
+import { capabilities, createDemoOptions, createDemoRuntime, resetDemo, savedCopy, state } from './demo'
 
 beforeEach(resetDemo)
 
@@ -39,5 +41,39 @@ describe('host capabilities', () => {
     expect((await runtime.confirm()).status).toBe('completed')
     expect(savedCopy('harbor')?.savedRevision).toBe(1)
     expect(state.lastSaved).toContain('LOCAL DEMO')
+  })
+
+  it('drives reactive navigation, editing, and local confirmation through the Vue adapter', async () => {
+    const scope = effectScope()
+    const adapter = scope.run(() => useCapabilityRuntime(createDemoOptions({
+      propose: async () => ({ steps: [
+        { capability: 'project.navigate', args: { projectId: 'atlas' } },
+        { capability: 'project.change_detail', args: { projectId: 'atlas', field: 'status', value: 'Done' } },
+        { capability: 'project.add_task', args: { projectId: 'atlas', title: 'Publish release notes' } },
+        { capability: 'project.submit_local_demo', args: { projectId: 'atlas' } },
+      ] }),
+    })))!
+    const observed: string[] = []
+    scope.run(() => watchEffect(() => {
+      observed.push(`${state.selectedId ?? 'list'}:${state.projects[0]?.details.status}:${adapter.status.value?.status ?? 'empty'}`)
+    }, { flush: 'sync' }))
+
+    try {
+      expect(adapter.status.value).toBeNull()
+      expect((await adapter.request('Publish Atlas')).status).toBe('pending')
+      expect(adapter.busy.value).toBe(false)
+      expect(adapter.error.value).toBeNull()
+      expect(state.projects[0]?.tasks.at(-1)?.title).toBe('Publish release notes')
+      expect(savedCopy('atlas')).toBeUndefined()
+      expect(observed).toContain('atlas:Done:pending')
+
+      expect((await adapter.confirm()).status).toBe('completed')
+      expect(adapter.status.value?.status).toBe('completed')
+      expect(savedCopy('atlas')?.details.status).toBe('Done')
+      expect(savedCopy('atlas')?.tasks.at(-1)?.title).toBe('Publish release notes')
+      expect(observed).toContain('atlas:Done:completed')
+    } finally {
+      scope.stop()
+    }
   })
 })
