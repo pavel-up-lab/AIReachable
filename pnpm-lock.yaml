@@ -45,6 +45,16 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/vue:
+    dependencies:
+      '@capability-runtime/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      vue:
+        specifier: ^3.5.0
+        version: 3.5.47(typescript@5.9.3)
+
 packages:
 
   '@babel/helper-string-parser@7.29.17':
