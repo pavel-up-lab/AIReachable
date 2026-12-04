@@ -13,7 +13,10 @@ export type Capability<T = unknown> = {
   parameters?: unknown
   schema: { parse(input: unknown): T }
   execute(args: T): Promise<unknown> | unknown
+  /** Whether the action can run in the current UI state; checked before each invocation. */
   available?(args: T): boolean | Promise<boolean>
+  /** Host-owned permission check; checked before each invocation and again after confirmation. */
+  authorize?(args: T): boolean | Promise<boolean>
   effect: 'local' | 'backend' | 'unknown'
   confirmation?: 'required' | 'none'
 }
@@ -23,7 +26,7 @@ export type CompletedStep = { step: Step; index: number }
 export type FailedStep = {
   step: Step
   index: number
-  reason: 'invalid_args' | 'unavailable' | 'stale' | 'cancelled' | 'execution_error' | 'check_error'
+  reason: 'invalid_args' | 'unavailable' | 'denied' | 'stale' | 'cancelled' | 'execution_error' | 'check_error'
   /** Execution errors can occur after an external side effect; the outcome is not known. */
   outcomeUnknown: boolean
 }
@@ -123,9 +126,10 @@ export class CapabilityRuntime {
       if (!/^[a-zA-Z][a-zA-Z0-9._-]{0,127}$/.test(capability.name) ||
           capability.name.split('.').some((part) => forbidden.has(part)) ||
           this.registry.has(capability.name) ||
-          typeof capability.description !== 'string' || !capability.description.trim() ||
-          !['local', 'backend', 'unknown'].includes(capability.effect) ||
-          (capability.confirmation !== undefined && !['required', 'none'].includes(capability.confirmation))) {
+           typeof capability.description !== 'string' || !capability.description.trim() ||
+           !['local', 'backend', 'unknown'].includes(capability.effect) ||
+           (capability.authorize !== undefined && typeof capability.authorize !== 'function') ||
+           (capability.confirmation !== undefined && !['required', 'none'].includes(capability.confirmation))) {
         throw new Error('invalid capability declaration')
       }
       guidance.push({
@@ -247,9 +251,12 @@ export class CapabilityRuntime {
       let context: string
       try {
         context = snapshot(this.options.getContext())
-        // Availability may be asynchronous or mutate its input; keep executed arguments separate.
+        // Host checks may be asynchronous or mutate their inputs; keep executed args separate.
         if (capability.available && await capability.available(safeData(args)) !== true) {
           return this.failure(steps, index, completed, 'unavailable')
+        }
+        if (capability.authorize && await capability.authorize(safeData(args)) !== true) {
+          return this.failure(steps, index, completed, 'denied')
         }
         if (snapshot(this.options.getContext()) !== context) {
           return this.failure(steps, index, completed, 'stale')

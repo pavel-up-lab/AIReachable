@@ -334,6 +334,93 @@ describe('capability runtime', () => {
     expect(execute).not.toHaveBeenCalled()
   })
 
+  it('keeps authorization private, checks it for every step, and stops without running later steps', async () => {
+    const allowedId = 'a'
+    const authorize = vi.fn(({ id }: { id: string }) => id === allowedId)
+    const execute = vi.fn()
+    const later = vi.fn()
+    const propose = vi.fn(async (_request: unknown) => ({ steps: [
+      { capability: 'edit', args: { id: 'a' } },
+      { capability: 'edit', args: { id: 'b' } },
+      { capability: 'later', args: { id: 'a' } },
+    ] }))
+    const runtime = new CapabilityRuntime({
+      planner: { propose }, getContext: () => ({}),
+      capabilities: [
+        { name: 'edit', description: 'Edit', schema, effect: 'local', confirmation: 'none',
+          authorize, execute },
+        { name: 'later', description: 'Later', schema, effect: 'local', confirmation: 'none',
+          execute: later },
+      ],
+    })
+    const result = await runtime.request('edit both')
+    expect(result).toMatchObject({
+      status: 'failed', completed: [{ index: 0 }],
+      failed: { index: 1, reason: 'denied', outcomeUnknown: false },
+      unattempted: [{ capability: 'later' }],
+    })
+    expect(authorize).toHaveBeenCalledTimes(2)
+    expect(execute).toHaveBeenCalledOnce()
+    expect(later).not.toHaveBeenCalled()
+    expect(propose.mock.calls[0]?.[0]).not.toHaveProperty('authorize')
+  })
+
+  it('rechecks authorization after confirmation even when context is unchanged', async () => {
+    let allowed = true
+    const authorize = vi.fn(async () => allowed)
+    const execute = vi.fn()
+    const runtime = setup([{ capability: 'save', args: { id: '1' } }], [{
+      name: 'save', description: 'Save', schema, effect: 'backend', authorize, execute,
+    }]).runtime
+    expect(await runtime.request('save')).toMatchObject({ status: 'pending' })
+    expect(authorize).toHaveBeenCalledOnce()
+    allowed = false
+    expect(await runtime.confirm()).toMatchObject({
+      status: 'failed', failed: { reason: 'denied', outcomeUnknown: false },
+    })
+    expect(authorize).toHaveBeenCalledTimes(2)
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('checks authorization before confirmation and treats check errors as host failures', async () => {
+    const execute = vi.fn()
+    const denied = setup([{ capability: 'save', args: { id: '1' } }], [{
+      name: 'save', description: 'Save', schema, effect: 'backend', execute,
+      authorize: () => false,
+    }]).runtime
+    expect(await denied.request('save')).toMatchObject({ status: 'failed', failed: { reason: 'denied' } })
+    expect(() => denied.reject()).toThrow('no pending plan')
+    const failed = setup([{ capability: 'save', args: { id: '1' } }], [{
+      name: 'save', description: 'Save', schema, effect: 'backend', execute,
+      authorize: () => { throw new Error('private credential detail') },
+    }]).runtime
+    expect(await failed.request('save')).toMatchObject({ status: 'failed', failed: { reason: 'check_error' } })
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('isolates execution arguments and detects context changes during asynchronous authorization', async () => {
+    const state = { revision: 1 }
+    const execute = vi.fn()
+    const runtime = new CapabilityRuntime({
+      planner: { propose: async () => ({ steps: [{ capability: 'edit', args: { id: 'real' } }] }) },
+      getContext: () => ({ ...state }),
+      capabilities: [{
+        name: 'edit', description: 'Edit', schema, effect: 'local', confirmation: 'none',
+        authorize: async (args: { id: string }) => { args.id = 'forged'; state.revision++; return true },
+        execute,
+      }],
+    })
+    expect(await runtime.request('edit')).toMatchObject({ status: 'failed', failed: { reason: 'stale' } })
+    expect(execute).not.toHaveBeenCalled()
+    const isolated = setup([{ capability: 'edit', args: { id: 'real' } }], [{
+      name: 'edit', description: 'Edit', schema, effect: 'local', confirmation: 'none',
+      authorize: (args: { id: string }) => { args.id = 'forged'; return true },
+      execute,
+    }]).runtime
+    expect(await isolated.request('edit')).toMatchObject({ status: 'completed' })
+    expect(execute).toHaveBeenCalledWith({ id: 'real' })
+  })
+
   it.each(['none', 'required'] as const)('stops %s capability when async availability changes context', async (confirmation) => {
     const state = { revision: 1 }
     let changeOnCheck = false
@@ -445,5 +532,9 @@ describe('capability runtime', () => {
       planner: { propose: async () => ({ steps: [] }) }, getContext: () => ({}),
       capabilities: [cap, cap],
     })).toThrow()
+    expect(() => new CapabilityRuntime({
+      planner: { propose: async () => ({ steps: [] }) }, getContext: () => ({}),
+      capabilities: [{ ...cap, authorize: false as unknown as () => boolean }],
+    })).toThrow('invalid capability declaration')
   })
 })

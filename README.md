@@ -31,4 +31,6 @@ Vite proxies same-origin `/api/llm/v1/...` requests to the local LLM server **on
 
 Unknown effects require confirmation by default. An application must accurately declare which functions have backend or autosave effects; the runtime cannot infer side effects from a function name. Backend authorization and validation remain the application's responsibility. Multi-step plans can partially complete; there is no automatic rollback or universal preview of arbitrary function effects.
 
+Each registered capability may supply `available(args)` for live UI preconditions and `authorize(args)` for live, host-owned permission checks. Both are evaluated before every invocation, including after a confirmation pause. Returning `false` stops the plan with failure reason `unavailable` or `denied`; a thrown check stops it with `check_error`. These callbacks stay in the application and are never sent to the model. This does **not** replace authorization on the application's backend.
+
 **Not yet included:** a production backend connector, persistence, retry/idempotency guarantees, and publishing-ready package names. Never expose the development proxy as a public production endpoint.
