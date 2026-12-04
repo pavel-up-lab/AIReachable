@@ -9,6 +9,8 @@ An experimental TypeScript runtime for AI-proposed calls to functions explicitly
 
 This is an early prototype, **not** a production-ready library or a general agent runtime. See [the architecture decision](docs/adr/0001-capability-runtime.md) and [the first scenario](docs/architecture/first-scenario.md).
 
+**Start here:** [developer guide and counter example](docs/guide.md) — setup, complete public API, result statuses, model provider, and optional Vue integration.
+
 ## Try the local playground
 
 Requirements: Node.js 22, Corepack, and an OpenAI-compatible server at `http://127.0.0.1:8080/v1` serving model `qwen3.8-flash-next-q2_0`.

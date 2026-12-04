@@ -1,0 +1,179 @@
+[English](guide.md) · [Русский](guide.ru.md)
+
+# AIReachable: developer guide
+
+AIReachable lets an application expose **specific functions** to an AI planner. The planner proposes a JSON sequence; the framework-independent core validates and executes it through the application's registered functions. It does not click DOM elements, discover functions automatically, provide its own server, or bypass your backend's authorization. Vue is optional.
+
+> **Prototype, not published.** The workspace currently uses provisional `@capability-runtime/*` package names. You can run these examples inside this repository; do not assume the names are available on npm. Requirements: Node.js 22, Corepack and pnpm from the root `package.json`.
+
+## 1. Run the smallest example: a counter
+
+```sh
+corepack pnpm install
+corepack pnpm --filter @capability-runtime/core build
+corepack pnpm --filter @capability-runtime/counter-example start
+```
+
+Output: `{"status":"completed","count":2}`. The complete, tested code is [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts). Its essential parts are:
+
+```ts
+import { CapabilityRuntime } from '@capability-runtime/core'
+import type { Capability, Planner } from '@capability-runtime/core'
+
+const state = { count: 0 }
+
+// For this runnable example, the planner is deterministic. A model is optional.
+const planner: Planner = {
+  async propose() {
+    return { steps: [{ capability: 'counter.add', args: { amount: 2 } }] }
+  },
+}
+
+const add: Capability<{ amount: number }> = {
+  name: 'counter.add',
+  description: 'Add a positive integer to the counter',
+  parameters: {
+    type: 'object', additionalProperties: false, required: ['amount'],
+    properties: { amount: { type: 'integer', minimum: 1 } },
+  },
+  schema: {
+    parse(input: unknown) {
+      if (!input || typeof input !== 'object' || Array.isArray(input) ||
+          Object.keys(input).length !== 1 || !Object.hasOwn(input, 'amount')) {
+        throw new Error('Expected exactly { amount }')
+      }
+      const amount = (input as { amount: unknown }).amount
+      if (!Number.isSafeInteger(amount) || (amount as number) < 1) {
+        throw new Error('Expected a positive safe integer')
+      }
+      return { amount: amount as number }
+    },
+  },
+  effect: 'local',
+  confirmation: 'none', // Deliberately skip confirmation for a local-only action.
+  available: ({ amount }) => Number.isSafeInteger(state.count + amount),
+  execute: ({ amount }) => { state.count += amount },
+}
+
+const runtime = new CapabilityRuntime({
+  planner,
+  capabilities: [add],
+  getContext: () => ({ count: state.count }),
+})
+
+const result = await runtime.request('Add two')
+console.log(result.status, state.count) // completed 2
+```
+
+**How it works:** `parameters` is guidance to the planner, **not validation**; `schema.parse` enforces your argument contract. `getContext` returns fresh JSON-safe data so the planner can see the count and the runtime can detect changes. `execute` is an application-owned function; only it changes the counter. `confirmation: 'none'` is explicit because all actions require confirmation by default, even local ones. For a backend or autosave action, omit `confirmation` to retain the default gate. The runtime cannot infer effects from the function body.
+
+## 2. Add confirmation and live permissions
+
+```ts
+const save: Capability<{ amount: number }> = {
+  name: 'counter.save',
+  description: 'Persist a counter value through the application backend',
+  schema: add.schema,
+  effect: 'backend', // No confirmation override: pauses by default.
+  available: () => Number.isSafeInteger(state.count),
+  authorize: () => currentUserCanSave(), // Application-owned, checked again on confirm.
+  execute: async ({ amount }) => {
+    await applicationApi.saveCounter(amount) // Your API, not an AIReachable server.
+  },
+}
+```
+
+This is a **fragment**, not part of the runnable counter: your application must provide `currentUserCanSave` and `applicationApi`. With a registered backend capability, `await runtime.request(...)` may return `pending`. Show `result.pending.step`, `result.effect` and the application-declared consequences to the user. Call `await runtime.confirm()` **only after** their approval, or `runtime.reject()` if they decline. Do not equate confirming with authorizing: the runtime revalidates context, arguments, availability and `authorize` before execution, and the backend still must check authorization. `authorize` is never sent to the planner. A rejection or failure stops the remaining sequence; earlier completed steps are not rolled back. See the [standalone desk example](../apps/desk-example/README.md) for a tested two-step flow and a permission revoked during confirmation.
+
+## 3. Core API reference
+
+Import from `@capability-runtime/core`:
+
+| Export | Contract |
+| --- | --- |
+| `new CapabilityRuntime({ planner, capabilities, getContext })` | One runtime with a globally discoverable list of capabilities. Keep it alive while a plan is pending. Constructor rejects duplicate/invalid names and excessive registry guidance. |
+| `runtime.request(instruction, signal?)` | Returns `Promise<RuntimeStatus>`. Takes a live context snapshot, asks the planner for a proposal, checks that planning did not make the snapshot stale, then runs steps until completion, confirmation, or failure. Does not accept empty or oversized instructions. |
+| `runtime.confirm(signal?)` | Resumes the current pending step after checking context and permissions again. Throws if there is no pending plan or the runtime is busy. |
+| `runtime.reject()` | Rejects the pending step; returns `rejected` including previously completed steps. Throws if there is no pending plan or it is busy. |
+| `Planner.propose(request)` | Async method returning **untrusted** JSON-shaped output. `request` includes the instruction, public capability names/descriptions/parameters, context and optional abort signal. Return `{ steps: [{ capability: 'name', args: { ... } }] }` or `{ steps: [] }`. |
+| `Capability<T>` | Name, description, optional `parameters`, `schema.parse`, `execute`, optional `available` and `authorize`, mandatory `effect`, optional `confirmation`. |
+
+`Capability<T>` fields in detail:
+
+| Field | Role |
+| --- | --- |
+| `name` | Unique name of up to 128 characters, starting with a Latin letter, followed by letters, digits, `.`, `_` or `-`. `constructor`, `prototype` and `__proto__` path components are refused. |
+| `description`, `parameters?` | Planner guidance; descriptions and context may reach the model endpoint. Keep them minimal and non-secret. `parameters` is JSON-safe metadata, commonly a JSON Schema-shaped object; the core does **not** validate against it. |
+| `schema.parse(input)` | Application-owned runtime parser. Must reject invalid arguments and return JSON-safe data **equal in JSON representation** to the proposed args; coercion/default insertion is rejected. Called again after confirmation. |
+| `available?(args)` | Live precondition; only `true` permits the step. Returning another value yields failure reason `unavailable`. |
+| `authorize?(args)` | Live application permission check; only `true` permits the step. Returning another value yields `denied`. Rechecked after confirmation; not a replacement for backend authorization. Both checks receive detached argument copies. |
+| `execute(args)` | Host function called only after validation, checks and any required confirmation; its return value is not part of the result. A rejection/error yields `execution_error` and `outcomeUnknown: true`. |
+| `effect` | Mandatory `'local'`, `'backend'` or `'unknown'`. Accurate classification is the application's responsibility. |
+| `confirmation?` | `'required'` or `'none'`; omitted means **required** for every effect. Set `'none'` only deliberately. |
+
+`getContext()` must return a fresh, **plain JSON-safe snapshot** of the relevant application state. No Vue proxies, class instances, dates, functions, accessors, cycles, secrets or excessive data. The runtime checks for changes while planning, between steps, and while waiting for confirmation; equal serialized snapshots do not detect a change that was subsequently restored. Keep permission checks in `authorize`, not in public model context.
+
+### Results and errors
+
+`RuntimeStatus` is a discriminated union; switch on `result.status`:
+
+| Status | Meaning |
+| --- | --- |
+| `completed` | All steps completed; includes `completed` and `unattempted: []`. |
+| `no_changes` | Planner proposed `{ steps: [] }`. |
+| `pending` | Confirmation required **before** `pending.step`; inspect `effect`, `plan`, `completed` and `unattempted`, then confirm or reject. Only one pending plan per runtime. |
+| `rejected` | User declined `declined`; `completed` remains completed, `unattempted` includes the declined step. |
+| `failed` | Stopped on `failed.index` / `failed.step`; contains `completed`, `unattempted` steps **after** the failed one, and `failed.reason`. |
+| `invalid_plan` | Malformed proposal, unknown capability, invalid instruction, or proposal outside limits. No steps ran. Argument validation failures **during execution** instead yield `failed` / `invalid_args`, possibly after earlier steps. |
+| `planner_error`, `context_error`, `stale_planning`, `cancelled` | Planner failure, invalid context, state changed during planning, or abort before execution. No steps ran. |
+
+`failed.reason` may be `invalid_args`, `unavailable`, `denied`, `stale`, `cancelled`, `execution_error`, or `check_error`. Errors in host precondition/permission checks become `check_error`, without revealing the thrown message. `outcomeUnknown` is true on execution errors: an external side effect might already have happened. `completed` is **not** rolled back. Do not retry non-idempotent backend operations without checking their actual state. Mis-timed `request`, `confirm` and `reject` throw rather than returning a status. Aborting is cooperative and cannot interrupt a running host `execute`.
+
+Current bounds: at most 64 registered capabilities, 32 KiB of combined guidance, 16 steps per plan, a 4 KiB instruction, and 64 KiB JSON-safe data limits with bounded nesting. These are prototype constraints, not configuration knobs.
+
+## 4. Use a real model instead of the deterministic planner
+
+The optional `@capability-runtime/provider-openai-compatible` package implements `Planner` over a Chat Completions endpoint:
+
+```ts
+import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
+
+const planner = createOpenAICompatibleProvider({
+  baseUrl: '/api/llm/v1', // Same-origin proxy configured by YOUR application.
+  model: 'qwen3.8-flash-next-q2_0',
+  timeoutMs: 30_000, // Optional; also the default.
+})
+// Pass planner to new CapabilityRuntime({ planner, capabilities, getContext }).
+```
+
+The adapter sends `POST <baseUrl>/chat/completions`, expects a JSON Chat Completions response with one completed assistant choice, parses its message as JSON, and returns it to core **without granting execution authority**. `baseUrl` may be an absolute HTTP(S) API prefix or a same-origin path. `fetch?: typeof fetch` permits an application-supplied transport; it is **not** an authentication API. The adapter does not add an Authorization header; arrange credentials securely in your own transport/backend rather than embedding secrets in a public browser bundle. It limits request/response sizes (1 MiB each), times out by default after 30 seconds, supports abort, and sanitizes transport errors. The local playground has a **development-only** Vite proxy to a local model; it is not a production proxy or a server supplied by AIReachable.
+
+## 5. Vue adapter (optional)
+
+`@capability-runtime/vue` exports `useCapabilityRuntime(options)` and `CapabilityRuntimeUsageError`:
+
+```ts
+import { reactive } from 'vue'
+import { useCapabilityRuntime } from '@capability-runtime/vue'
+
+const state = reactive({ count: 0 })
+const assistant = useCapabilityRuntime({
+  planner,
+  capabilities: [{
+    ...add,
+    execute: ({ amount }) => { state.count += amount },
+  }],
+  getContext: () => ({ count: state.count }), // Plain copy, never the reactive proxy.
+})
+
+await assistant.request('Add two')
+if (assistant.status.value?.status === 'pending') {
+  // Show the action to the user, then call assistant.confirm() or assistant.reject().
+}
+```
+
+In the Vue snippet, `planner` and `add` refer to the definitions above. Use this composable inside component setup or an effect scope to enable automatic cleanup. Each call creates an independent runtime. `status`, `busy` and `error` are readonly shallow refs; `request`, `confirm`, `reject`, and `cancel` are the controls. `cancel()` aborts an in-flight request but **does not reject** a pending confirmation; call `reject()` for that. Scope disposal aborts active work and prevents later reactive updates. Invalid action timing throws `CapabilityRuntimeUsageError`. See the [Vue adapter guide](../packages/vue/README.md) and [playground](../apps/playground/README.md).
+
+## Limits and safety boundary
+
+The application controls executable functions, schemas, authorization, navigation, persistence and UI rendering. The model sees only the guidance and context you supply; it cannot safely be trusted to enforce policy. `authorize` on the client is no substitute for server-side checks. No automatic rollback, atomic multi-step transactions, built-in persistence, guaranteed retry/idempotency, or universal side-effect preview is provided. No package is published yet.

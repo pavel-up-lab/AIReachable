@@ -15,6 +15,12 @@ importers:
         specifier: ^4.0.15
         version: 4.1.12(vite@8.4.1(esbuild@0.28.2))
 
+  apps/counter-example:
+    dependencies:
+      '@capability-runtime/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
   apps/desk-example:
     dependencies:
       '@capability-runtime/core':

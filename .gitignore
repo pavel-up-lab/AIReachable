@@ -2,3 +2,4 @@ node_modules/
 packages/core/dist/
 packages/vue/dist/
 apps/desk-example/dist/
+apps/counter-example/dist/
