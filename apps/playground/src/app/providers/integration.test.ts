@@ -5,7 +5,9 @@ import { getDemoContext } from '../../entities/project'
 
 describe('application integration', () => {
   it('passes host capabilities, fresh context and configured planner to the runtime', () => {
-    const options = createPlaygroundOptions(capabilities)
+    const options = createPlaygroundOptions(capabilities, {
+      baseUrl: 'https://models.example/v1', model: 'test-model',
+    })
     expect(options.capabilities).toBe(capabilities)
     expect(options.getContext()).toEqual(getDemoContext())
     expect(options.planner).toHaveProperty('propose')

@@ -125,4 +125,4 @@ if (outcome.status === 'pending') {
 
 Для Vue передайте **те же** `{ planner, capabilities, getContext }` в `useCapabilityRuntime()` внутри `setup`. Его `status`, `busy` и `error` — неглубокие readonly refs; методы возвращают статусы ядра. Отмена и завершение scope описаны в [справочнике Vue](../packages/vue/README.ru.md).
 
-Playground — **потребитель**, а не часть библиотеки: он использует прокси Vite только при разработке и вымышленные данные. См. [запуск playground](../apps/playground/README.ru.md), [границы архитектуры](architecture/package-boundaries.ru.md) и [чек-лист перед npm-релизом](release-checklist.ru.md).
+Playground — **потребитель**, а не часть библиотеки: он использует вымышленные данные и локальный Vite-прокси для моделей на loopback; к остальным введённым на странице endpoint обращается браузер напрямую (нужен CORS). См. [запуск playground](../apps/playground/README.ru.md), [границы архитектуры](architecture/package-boundaries.ru.md) и [чек-лист перед npm-релизом](release-checklist.ru.md).

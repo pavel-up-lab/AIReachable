@@ -47,7 +47,7 @@ so a failure warrants inspection. This test is intentionally not in CI.
    do not publish from an unverified commit.
 4. Perform independent security and privacy review of model input, host
    callbacks, URL routing, rate limits, credentials, and server-side
-   authorization. The development Vite proxy is **not** a production backend.
+   authorization. The loopback-only Vite proxy is for local development, not a production backend.
 5. Test the final archives and production application with a real, authorized
    model service; obtain user approval before publish/deploy. This checklist
    does not publish packages or deploy an application.

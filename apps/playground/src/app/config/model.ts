@@ -1,15 +1,21 @@
 import type { OpenAICompatibleProviderOptions } from '@aireachable/provider-openai-compatible'
+import { isLocalModelEndpoint, localModelProxyFetch } from './local-proxy'
 
-/** App-owned configuration. Public Vite env vars are never a place for API keys. */
-export function getModelConfig(env: Record<string, string | undefined> = import.meta.env): OpenAICompatibleProviderOptions {
-  const rawTimeout = env.VITE_MODEL_TIMEOUT_MS
-  const timeoutMs = rawTimeout === undefined ? undefined : Number(rawTimeout)
-  if (timeoutMs !== undefined && (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0)) {
-    throw new Error('VITE_MODEL_TIMEOUT_MS must be a positive integer')
+/** Only explicit, browser-entered routing metadata. No hardcoded endpoint or credentials. */
+export function getModelConfig(baseUrl: string, model: string): OpenAICompatibleProviderOptions {
+  const endpoint = baseUrl.trim()
+  const name = model.trim()
+  if (!/^https?:\/\//i.test(endpoint)) throw new Error('An absolute HTTP(S) endpoint is required')
+  const url = new URL(endpoint)
+  if (url.username || url.password || url.search || url.hash) {
+    throw new Error('Credentials, query and fragment are not allowed in the endpoint')
   }
+  if (!name) throw new Error('A model name is required')
   return {
-    baseUrl: env.VITE_MODEL_BASE_URL ?? '/api/llm/v1',
-    model: env.VITE_MODEL_NAME ?? 'qwen3.8-flash-next-q2_0',
-    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    baseUrl: endpoint,
+    model: name,
+    ...(import.meta.env.DEV && isLocalModelEndpoint(endpoint)
+      ? { fetch: localModelProxyFetch(endpoint) }
+      : {}),
   }
 }

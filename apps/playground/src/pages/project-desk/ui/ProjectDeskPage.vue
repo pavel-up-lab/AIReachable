@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, effectScope, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   createProject, deleteProject, resetDemo, state, table, updateProject,
@@ -9,12 +9,31 @@ import type { Project, ProjectInput, ProjectStatus } from '../../../entities/pro
 import { useAssistant } from '../../../features/assistant'
 import type { RuntimeOptions } from '@aireachable/core'
 
-const props = defineProps<{ runtimeOptions: RuntimeOptions }>()
+const props = defineProps<{ runtimeOptions: RuntimeOptions | null }>()
+const emit = defineEmits<{ modelBusyChange: [busy: boolean] }>()
 const { t } = useI18n({ useScope: 'global' })
 const statusLabel = (value: ProjectStatus) => t(value === 'Planning' ? 'planning' : value === 'Done' ? 'done' : 'inProgress')
 const statuses: ProjectStatus[] = ['Planning', 'In progress', 'Done']
 const prompt = ref(t('samplePrompt'))
-const { status, busy, error, request, confirm, reject } = useAssistant(props.runtimeOptions)
+type Assistant = ReturnType<typeof useAssistant>
+const assistant = shallowRef<Assistant | null>(null)
+watch(() => props.runtimeOptions, (options, _, onCleanup) => {
+  if (!options) {
+    assistant.value = null
+    return
+  }
+  const scope = effectScope()
+  const instance = scope.run(() => useAssistant(options))!
+  assistant.value = instance
+  onCleanup(() => {
+    instance.cancel()
+    scope.stop()
+  })
+}, { immediate: true })
+const status = computed(() => assistant.value?.status.value ?? null)
+const busy = computed(() => assistant.value?.busy.value ?? false)
+const error = computed(() => assistant.value?.error.value ?? null)
+watch([busy, status], ([working, current]) => emit('modelBusyChange', working || current?.status === 'pending'), { immediate: true })
 const showStatus = ref(true)
 const result = computed(() => showStatus.value ? status.value : null)
 const active = computed(() => state.projects.find((item) => item.id === state.selectedId))
@@ -79,13 +98,19 @@ function removeProject(): void {
 }
 
 async function requestPlan(): Promise<void> {
+  if (!assistant.value) return
   showStatus.value = true
   noticeKey.value = ''
-  try { await request(prompt.value) } catch { /* Exposed by the composable. */ }
+  try { await assistant.value.request(prompt.value) } catch { /* Exposed by the composable. */ }
 }
 
 async function confirmPlan(): Promise<void> {
-  try { await confirm() } catch { /* Exposed by the composable. */ }
+  if (!assistant.value) return
+  try { await assistant.value.confirm() } catch { /* Exposed by the composable. */ }
+}
+
+function rejectPlan(): void {
+  assistant.value?.reject()
 }
 
 function reset(): void {
@@ -100,10 +125,6 @@ function reset(): void {
 
 <template>
   <div class="demo-app">
-    <div class="demo-chrome">
-      <div class="demo-chrome-title"><span class="demo-chrome-icon">◆</span><span>Project desk <small>{{ t('brand') }}</small></span></div>
-      <span class="environment">{{ t('environment') }}</span>
-    </div>
     <div class="demo-content">
       <div class="intro">
         <div>
@@ -167,15 +188,16 @@ function reset(): void {
           </template>
         </section>
         <aside class="assistant card">
-          <div class="section-head"><div><p class="eyebrow">{{ t('assistantEyebrow') }}</p><h2>{{ t('assistant') }}</h2></div><span class="pulse">{{ t('localModel') }}</span></div>
+          <div class="section-head"><div><p class="eyebrow">{{ t('assistantEyebrow') }}</p><h2>{{ t('assistant') }}</h2></div><span class="pulse">{{ t(assistant ? 'modelConnected' : 'modelDisconnected') }}</span></div>
           <label for="prompt" class="label">{{ t('promptLabel') }}</label>
           <textarea id="prompt" v-model="prompt" rows="4" :disabled="busy || result?.status === 'pending'" />
-          <div class="actions"><button class="primary" :disabled="busy || result?.status === 'pending' || !prompt.trim()" @click="requestPlan">{{ t(busy ? 'working' : 'planRun') }}</button>
+          <div class="actions"><button class="primary" :disabled="!assistant || busy || result?.status === 'pending' || !prompt.trim()" @click="requestPlan">{{ t(busy ? 'working' : 'planRun') }}</button>
             <button class="secondary" :disabled="busy || result?.status === 'pending'" @click="reset">{{ t('reset') }}</button></div>
+          <p v-if="!assistant" class="hint">{{ t('modelRequired') }}</p>
           <p class="hint">{{ t('assistantHint') }}</p>
           <div class="divider"></div>
           <h3>{{ t('capabilities') }}</h3>
-          <ul class="capabilities"><li v-for="capability in runtimeOptions.capabilities" :key="capability.name"><code>{{ capability.name }}</code><span>{{ t(capability.confirmation === 'none' ? 'automatic' : 'confirm') }}</span></li></ul>
+          <ul class="capabilities"><li v-for="capability in runtimeOptions?.capabilities ?? []" :key="capability.name"><code>{{ capability.name }}</code><span>{{ t(capability.confirmation === 'none' ? 'automatic' : 'confirm') }}</span></li></ul>
           <div class="divider"></div>
           <h3>{{ t('progress') }}</h3>
           <p v-if="!result" class="muted">{{ t('noPlan') }}</p>
@@ -187,7 +209,7 @@ function reset(): void {
               <p>{{ t('stepOf', { index: result.pending.index + 1, total: result.plan.length }) }} · {{ result.pending.step.capability }}</p>
               <code>{{ JSON.stringify(result.pending.step.args) }}</code>
               <p class="hint">{{ t('reviewHint') }}</p>
-              <div class="actions"><button class="primary" :disabled="busy" @click="confirmPlan">{{ t('approve') }}</button><button class="secondary" :disabled="busy" @click="reject">{{ t('reject') }}</button></div>
+              <div class="actions"><button class="primary" :disabled="busy" @click="confirmPlan">{{ t('approve') }}</button><button class="secondary" :disabled="busy" @click="rejectPlan">{{ t('reject') }}</button></div>
             </div>
             <p v-if="result.status === 'failed'" class="failure">{{ t('failedStep', { index: result.failed.index + 1, reason: t(`reason.${result.failed.reason}`) }) }}{{ result.failed.outcomeUnknown ? t('unknownOutcome') : '' }}</p>
             <p v-if="result.status === 'planner_error' || result.status === 'invalid_plan'" class="failure">{{ t(result.status === 'planner_error' ? 'plannerError' : 'invalidPlan') }}</p>

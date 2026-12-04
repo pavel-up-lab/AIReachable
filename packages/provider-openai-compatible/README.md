@@ -43,4 +43,4 @@ Requests and responses are each capped at 1 MiB. Default timeout is 30 seconds; 
 
 ## Deployment boundary
 
-This package does not start a model server and does not provide API credentials, rate limiting, a production proxy or backend authorization. Keep tokens on your application backend; do not embed them in `VITE_*` or any browser bundle. The example playground's Vite proxy runs **only during development**. Server-side permission checks and validation remain the application's responsibility.
+This package does not start a model server and does not provide API credentials, rate limiting, a production proxy or backend authorization. Keep tokens on your application backend; do not embed them in `VITE_*` or any browser bundle. The playground uses a loopback-restricted Vite dev proxy for local models; other endpoints connect directly and require CORS. Server-side permission checks and validation remain the application's responsibility.
