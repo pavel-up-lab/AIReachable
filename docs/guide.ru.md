@@ -33,17 +33,17 @@ COUNTER_REQUEST ("Add two to the counter")
   → результат: completed (без запроса подтверждения: локальное действие явно opt-out)
 ```
 
-Это **пример возможного ответа**, а не гарантия качества модели. HTTP-провайдер запрашивает JSON-план; он **не** использует механизм tool calls и **не** отправляет модели код `execute` или `schema.parse`. Весь запускаемый пример — [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts) и [`run-model.mjs`](../apps/counter-example/run-model.mjs). Чтобы отправить **другую фразу**, измените `COUNTER_REQUEST` и снова запустите команду. Чтобы изменить сервер или имя модели, поменяйте `MODEL_ENDPOINT` и `MODEL_NAME`. Запросы к платным/удалённым моделям и их учётные данные настраивает ваше приложение; не вставляйте секреты в браузерный код.
+Это **пример возможного ответа**, а не гарантия качества модели. HTTP-провайдер запрашивает JSON-план; он **не** использует механизм tool calls и **не** отправляет модели код `execute` или `schema.parse`. Весь запускаемый пример — [`examples/counter/src/index.ts`](../examples/counter/src/index.ts) и [`run-model.mjs`](../examples/counter/run-model.mjs). Чтобы отправить **другую фразу**, измените `COUNTER_REQUEST` и снова запустите команду. Чтобы изменить сервер или имя модели, поменяйте `MODEL_ENDPOINT` и `MODEL_NAME`. Запросы к платным/удалённым моделям и их учётные данные настраивает ваше приложение; не вставляйте секреты в браузерный код.
 
 ## 1. Тот же счётчик без модели (для проверки)
 
 ```sh
 corepack pnpm install
 corepack pnpm --filter @capability-runtime/core build
-corepack pnpm --filter @capability-runtime/counter-example start
+corepack pnpm --filter @capability-runtime/example-counter start
 ```
 
-Результат: `{"status":"completed","count":2}`. Здесь используется тестовый планировщик с заранее известным ответом: он позволяет проверить работу ядра без сервера модели. Полный код с тестами: [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts). Основные части:
+Результат: `{"status":"completed","count":2}`. Здесь используется тестовый планировщик с заранее известным ответом: он позволяет проверить работу ядра без сервера модели. Полный код с тестами: [`examples/counter/src/index.ts`](../examples/counter/src/index.ts). Основные части:
 
 ```ts
 import { CapabilityRuntime } from '@capability-runtime/core'
@@ -113,7 +113,7 @@ const save: Capability<{ amount: number }> = {
 }
 ```
 
-Это **фрагмент**, а не часть запускаемого счётчика: `currentUserCanSave` и `applicationApi` предоставляет ваше приложение. После регистрации backend-действия `await runtime.request(...)` может вернуть `pending`. Покажите пользователю `result.pending.step`, `result.effect` и заявленные приложением последствия. Только после согласия вызовите `await runtime.confirm()`; при отказе — `runtime.reject()`. Подтверждение не заменяет авторизацию: перед вызовом ядро заново проверит контекст, аргументы, доступность и `authorize`, а backend обязан самостоятельно проверить права. Функция `authorize` не отправляется модели. Отказ или ошибка прекращает оставшиеся шаги; уже выполненные не откатываются. В [независимом примере с заметками](../apps/desk-example/README.ru.md) проверяется цепочка из двух шагов и отзыв прав во время ожидания подтверждения.
+Это **фрагмент**, а не часть запускаемого счётчика: `currentUserCanSave` и `applicationApi` предоставляет ваше приложение. После регистрации backend-действия `await runtime.request(...)` может вернуть `pending`. Покажите пользователю `result.pending.step`, `result.effect` и заявленные приложением последствия. Только после согласия вызовите `await runtime.confirm()`; при отказе — `runtime.reject()`. Подтверждение не заменяет авторизацию: перед вызовом ядро заново проверит контекст, аргументы, доступность и `authorize`, а backend обязан самостоятельно проверить права. Функция `authorize` не отправляется модели. Отказ или ошибка прекращает оставшиеся шаги; уже выполненные не откатываются. В [независимом примере с заметками](../examples/desk/README.ru.md) проверяется цепочка из двух шагов и отзыв прав во время ожидания подтверждения.
 
 ## 3. Справочник по API ядра
 

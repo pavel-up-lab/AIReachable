@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-Fictional Vue 3 + Vite + TypeScript project list and details screens, wired to the workspace capability runtime and OpenAI-compatible provider. Project data lives locally. After confirmation, the app makes a real HTTP POST to the public [JSONPlaceholder](https://jsonplaceholder.typicode.com/guide/) mock API; **the response is simulated and nothing is persisted**. Reset sample clears local state only.
+Fictional Vue 3 + Vite + TypeScript project list and details screens, wired to the workspace capability runtime and OpenAI-compatible provider. **This directory is the test application, not the library.** Its [`src/integration.ts`](src/integration.ts) connects the model provider and application capabilities to the library; [`src/demo.ts`](src/demo.ts) owns the fictional data and functions; [`src/App.vue`](src/App.vue) renders the UI. Reusable implementation stays in [`packages/`](../../packages/), while smaller integrations live in [`examples/`](../../examples/). Project data lives locally. After confirmation, the app makes a real HTTP POST to the public [JSONPlaceholder](https://jsonplaceholder.typicode.com/guide/) mock API; **the response is simulated and nothing is persisted**. Reset sample clears local state only.
 
 ## Start
 

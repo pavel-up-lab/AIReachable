@@ -24,13 +24,25 @@ Open `http://127.0.0.1:5173/`. Try: “Open Atlas launch, change its status to D
 
 Vite proxies same-origin `/api/llm/v1/...` requests to the local LLM server **only in development**. No API key is embedded. The project list is synthetic local data; after confirmation, the app sends it directly to the public [JSONPlaceholder](https://jsonplaceholder.typicode.com/guide/) mock API. Its response is fake and **does not persist anything**. Do not enter real data into the playground. Run `corepack pnpm build`, `corepack pnpm typecheck`, and `corepack pnpm test` to check the workspace.
 
+## Repository map
+
+| Location | Role | What belongs here |
+| --- | --- | --- |
+| `packages/` | **Library** | Importable core, model transport and optional framework adapters. No sample app state or application backend. |
+| `examples/` | **Integration examples** | Small applications that **depend on** the library packages, declare their own capabilities, state and permissions. Not published. |
+| `apps/` | **Test application** | A larger interactive Vue playground using the packages as workspace dependencies. Not published. |
+| `docs/` | **Documentation** | [Developer guide](docs/guide.md) and architecture decisions. |
+
+Dependency direction: **applications and examples → packages**, never the reverse. All `@capability-runtime/*` names are provisional workspace package identifiers, not published npm packages.
+
 ## Current boundaries
 
 - `packages/core`: framework-independent capability registry, validation, execution, confirmation gate and structured progress/failure results.
 - `packages/provider-openai-compatible`: real HTTP planner for a compatible Chat Completions endpoint. Its JSON output is untrusted; core validates it before invoking any function.
 - `packages/vue`: [headless Vue composable](packages/vue/README.md) exposing reactive plan status, confirmation controls and cleanup. Application-owned functions still update Vue state.
 - `apps/playground`: Vue application with two screens and four registered capabilities. Navigation and local edits run immediately by explicit developer opt-out; a real HTTP POST to a public mock API pauses for confirmation.
-- `apps/desk-example`: [framework-free host example](apps/desk-example/README.md) with a deterministic planner and tests of confirmation, rejection, and permission changes. It uses no LLM or network.
+- `examples/counter`: [minimal counter integration](examples/counter/README.md) with both a real model and an offline mode.
+- `examples/desk`: [framework-free host example](examples/desk/README.md) with a deterministic planner and tests of confirmation, rejection, and permission changes. It uses no LLM or network.
 
 Unknown effects require confirmation by default. An application must accurately declare which functions have backend or autosave effects; the runtime cannot infer side effects from a function name. Backend authorization and validation remain the application's responsibility. Multi-step plans can partially complete; there is no automatic rollback or universal preview of arbitrary function effects.
 

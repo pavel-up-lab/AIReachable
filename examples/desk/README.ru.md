@@ -9,7 +9,7 @@
 ```sh
 corepack pnpm install
 corepack pnpm build
-corepack pnpm --filter @capability-runtime/desk-example test
+corepack pnpm --filter @capability-runtime/example-desk test
 ```
 
 Интеграция публичного API находится в [`src/index.ts`](src/index.ts), а сценарии запроса, подтверждения и отказа — в [`test/desk.test.mjs`](test/desk.test.mjs). Если право отозвано во время ожидания подтверждения, результат будет `failed` с причиной `denied`; настоящий backend должен отдельно проверять права на запись. Пакеты не публикуются.

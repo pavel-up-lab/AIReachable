@@ -16,7 +16,7 @@ corepack pnpm counter:model
 **Проверка без модели:**
 
 ```sh
-corepack pnpm --filter @capability-runtime/counter-example start
+corepack pnpm --filter @capability-runtime/example-counter start
 ```
 
-Ожидаемый вывод без модели: `{"status":"completed","count":2}`. Тесты запускаются через `corepack pnpm --filter @capability-runtime/counter-example test`. Разбор работы, справочник API, подтверждение и Vue находятся в [руководстве разработчика](../../docs/guide.ru.md).
+Ожидаемый вывод без модели: `{"status":"completed","count":2}`. Тесты запускаются через `corepack pnpm --filter @capability-runtime/example-counter test`. Разбор работы, справочник API, подтверждение и Vue находятся в [руководстве разработчика](../../docs/guide.ru.md).

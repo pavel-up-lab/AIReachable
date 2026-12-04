@@ -33,17 +33,17 @@ COUNTER_REQUEST ("Add two to the counter")
   → result: completed (no confirmation: local action deliberately opts out)
 ```
 
-The proposal shown is **one possible response**, not a guarantee of model behavior. The HTTP adapter asks for a JSON plan; it **does not** use tool calls or send `execute` / `schema.parse` code to the model. The runnable code is [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts) and [`run-model.mjs`](../apps/counter-example/run-model.mjs). To send a **different request**, change `COUNTER_REQUEST` and run the command again. To use another endpoint/model, change `MODEL_ENDPOINT` and `MODEL_NAME`. Your application must configure credentials for paid/remote models securely; never put secrets in browser code.
+The proposal shown is **one possible response**, not a guarantee of model behavior. The HTTP adapter asks for a JSON plan; it **does not** use tool calls or send `execute` / `schema.parse` code to the model. The runnable code is [`examples/counter/src/index.ts`](../examples/counter/src/index.ts) and [`run-model.mjs`](../examples/counter/run-model.mjs). To send a **different request**, change `COUNTER_REQUEST` and run the command again. To use another endpoint/model, change `MODEL_ENDPOINT` and `MODEL_NAME`. Your application must configure credentials for paid/remote models securely; never put secrets in browser code.
 
 ## 1. Run the same counter offline (sanity check)
 
 ```sh
 corepack pnpm install
 corepack pnpm --filter @capability-runtime/core build
-corepack pnpm --filter @capability-runtime/counter-example start
+corepack pnpm --filter @capability-runtime/example-counter start
 ```
 
-Output: `{"status":"completed","count":2}`. This mode uses a fixed planner response so you can test the core without a running model. The complete, tested code is [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts). Its essential parts are:
+Output: `{"status":"completed","count":2}`. This mode uses a fixed planner response so you can test the core without a running model. The complete, tested code is [`examples/counter/src/index.ts`](../examples/counter/src/index.ts). Its essential parts are:
 
 ```ts
 import { CapabilityRuntime } from '@capability-runtime/core'
@@ -113,7 +113,7 @@ const save: Capability<{ amount: number }> = {
 }
 ```
 
-This is a **fragment**, not part of the runnable counter: your application must provide `currentUserCanSave` and `applicationApi`. With a registered backend capability, `await runtime.request(...)` may return `pending`. Show `result.pending.step`, `result.effect` and the application-declared consequences to the user. Call `await runtime.confirm()` **only after** their approval, or `runtime.reject()` if they decline. Do not equate confirming with authorizing: the runtime revalidates context, arguments, availability and `authorize` before execution, and the backend still must check authorization. `authorize` is never sent to the planner. A rejection or failure stops the remaining sequence; earlier completed steps are not rolled back. See the [standalone desk example](../apps/desk-example/README.md) for a tested two-step flow and a permission revoked during confirmation.
+This is a **fragment**, not part of the runnable counter: your application must provide `currentUserCanSave` and `applicationApi`. With a registered backend capability, `await runtime.request(...)` may return `pending`. Show `result.pending.step`, `result.effect` and the application-declared consequences to the user. Call `await runtime.confirm()` **only after** their approval, or `runtime.reject()` if they decline. Do not equate confirming with authorizing: the runtime revalidates context, arguments, availability and `authorize` before execution, and the backend still must check authorization. `authorize` is never sent to the planner. A rejection or failure stops the remaining sequence; earlier completed steps are not rolled back. See the [standalone desk example](../examples/desk/README.md) for a tested two-step flow and a permission revoked during confirmation.
 
 ## 3. Core API reference
 

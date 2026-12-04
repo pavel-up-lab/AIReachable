@@ -1,6 +1,5 @@
 import { reactive } from 'vue'
 import { CapabilityRuntime, type Capability, type Planner, type RuntimeOptions } from '@capability-runtime/core'
-import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
 
 export type Project = {
   id: string
@@ -142,21 +141,23 @@ const submit: Capability<{ projectId: string }> = {
 
 export const capabilities = [navigate, changeField, addTask, submit]
 
-export function createDemoOptions(planner: Planner = createOpenAICompatibleProvider({
-  baseUrl: '/api/llm/v1', model: 'qwen3.8-flash-next-q2_0',
-})): RuntimeOptions {
+export function getDemoContext() {
   return {
-    planner,
-    capabilities,
-    getContext: () => ({
-      screen: state.selectedId === null ? 'list' : 'details',
-      selectedId: state.selectedId,
-       projects: state.projects.map(({ id, name, summary, details, tasks, acknowledgedRequests }) =>
-         ({ id, name, summary, details: { ...details }, tasks: tasks.map(({ id, title }) => ({ id, title })), acknowledgedRequests })),
-    }),
+    screen: state.selectedId === null ? 'list' : 'details',
+    selectedId: state.selectedId,
+    projects: state.projects.map(({ id, name, summary, details, tasks, acknowledgedRequests }) =>
+      ({ id, name, summary, details: { ...details }, tasks: tasks.map(({ id, title }) => ({ id, title })), acknowledgedRequests })),
   }
 }
 
-export function createDemoRuntime(planner?: Planner): CapabilityRuntime {
+export function createDemoOptions(planner: Planner): RuntimeOptions {
+  return {
+    planner,
+    capabilities,
+    getContext: getDemoContext,
+  }
+}
+
+export function createDemoRuntime(planner: Planner): CapabilityRuntime {
   return new CapabilityRuntime(createDemoOptions(planner))
 }

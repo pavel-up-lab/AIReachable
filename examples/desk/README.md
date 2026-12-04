@@ -9,7 +9,7 @@ Run from the repository root:
 ```sh
 corepack pnpm install
 corepack pnpm build
-corepack pnpm --filter @capability-runtime/desk-example test
+corepack pnpm --filter @capability-runtime/example-desk test
 ```
 
 See [`src/index.ts`](src/index.ts) for the public API integration and [`test/desk.test.mjs`](test/desk.test.mjs) for full request → pending → confirm/reject flows. Revoking permission while pending produces `failed` with reason `denied`; an actual backend must independently authorize writes. No packages are published.

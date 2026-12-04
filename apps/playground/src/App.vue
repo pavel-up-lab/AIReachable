@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useCapabilityRuntime } from '@capability-runtime/vue'
-import { capabilities, createDemoOptions, resetDemo, state, type Project } from './demo'
+import { capabilities, resetDemo, state, type Project } from './demo'
+import { createPlaygroundOptions } from './integration'
 
 const prompt = ref('Open Atlas launch, change its status to Done, add a task named Publish release notes, then submit it to the mock API.')
 // The composable owns the runtime, action state, and cancellation on scope disposal.
-const { status, busy, error, request, confirm, reject } = useCapabilityRuntime(createDemoOptions())
+const { status, busy, error, request, confirm, reject } = useCapabilityRuntime(createPlaygroundOptions())
 const showStatus = ref(true)
 const result = computed(() => showStatus.value ? status.value : null)
 const visibleError = computed(() => showStatus.value ? error.value : null)

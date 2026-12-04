@@ -1,5 +1,5 @@
 {
-  "name": "@capability-runtime/counter-example",
+  "name": "@capability-runtime/example-counter",
   "version": "0.1.0",
   "private": true,
   "type": "module",

@@ -15,21 +15,6 @@ importers:
         specifier: ^4.0.15
         version: 4.1.12(vite@8.4.1(esbuild@0.28.2))
 
-  apps/counter-example:
-    dependencies:
-      '@capability-runtime/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@capability-runtime/provider-openai-compatible':
-        specifier: workspace:*
-        version: link:../../packages/provider-openai-compatible
-
-  apps/desk-example:
-    dependencies:
-      '@capability-runtime/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-
   apps/playground:
     dependencies:
       '@capability-runtime/core':
@@ -54,6 +39,21 @@ importers:
       vue-tsc:
         specifier: ^3.0.0
         version: 3.3.14(typescript@5.9.3)
+
+  examples/counter:
+    dependencies:
+      '@capability-runtime/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@capability-runtime/provider-openai-compatible':
+        specifier: workspace:*
+        version: link:../../packages/provider-openai-compatible
+
+  examples/desk:
+    dependencies:
+      '@capability-runtime/core':
+        specifier: workspace:*
+        version: link:../../packages/core
 
   packages/core: {}
 

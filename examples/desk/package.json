@@ -1,5 +1,5 @@
 {
-  "name": "@capability-runtime/desk-example",
+  "name": "@capability-runtime/example-desk",
   "version": "0.1.0",
   "private": true,
   "type": "module",

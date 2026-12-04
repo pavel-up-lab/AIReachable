@@ -16,7 +16,7 @@ corepack pnpm counter:model
 **Offline check:** no model required:
 
 ```sh
-corepack pnpm --filter @capability-runtime/counter-example start
+corepack pnpm --filter @capability-runtime/example-counter start
 ```
 
-Expected offline output: `{"status":"completed","count":2}`. Run its tests with `corepack pnpm --filter @capability-runtime/counter-example test`. The full [developer guide](../../docs/guide.md) covers the request flow, public API, confirmation, and Vue.
+Expected offline output: `{"status":"completed","count":2}`. Run its tests with `corepack pnpm --filter @capability-runtime/example-counter test`. The full [developer guide](../../docs/guide.md) covers the request flow, public API, confirmation, and Vue.
