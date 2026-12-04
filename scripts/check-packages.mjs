@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process'
 const root = new URL('../', import.meta.url)
 const directory = mkdtempSync(join(tmpdir(), 'aireachable-rc-'))
 const names = ['core', 'provider-openai-compatible', 'vue']
+const expectedVersions = { core: '0.2.0', 'provider-openai-compatible': '0.1.0', vue: '0.2.0' }
 const archives = []
 
 for (const name of names) {
@@ -43,13 +44,13 @@ if (installed.status !== 0) throw new Error(`Consumer installation failed: ${ins
 for (const name of names) {
   const manifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@aireachable', name, 'package.json'), 'utf8'))
   if (manifest.private) throw new Error(`${name}: still private`)
-  if (manifest.version !== '0.1.0') throw new Error(`${name}: unexpected version`)
+  if (manifest.version !== expectedVersions[name]) throw new Error(`${name}: unexpected version`)
   if (manifest.license !== 'MIT' || manifest.author !== 'Pavel Poroshin') {
     throw new Error(`${name}: missing release metadata`)
   }
 }
 const vueManifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@aireachable', 'vue', 'package.json'), 'utf8'))
-if (vueManifest.dependencies['@aireachable/core'] !== '^0.1.0') {
+if (vueManifest.dependencies['@aireachable/core'] !== '^0.2.0') {
   throw new Error('Vue package must have a resolved core dependency')
 }
 execFileSync(process.execPath, [join(directory, 'consumer.mjs')], { cwd: directory, stdio: 'inherit' })

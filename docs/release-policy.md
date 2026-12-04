@@ -2,8 +2,11 @@
 
 # Versioning and publication policy
 
-The current `0.1.0` is **not published**. The owner has access to the
-`@aireachable` npm organization; the brand/trademark has not been legally cleared.
+The three `0.1.0` packages have been published. `@aireachable/core` and
+`@aireachable/vue` `0.2.0` are release candidates, **not yet published**;
+`@aireachable/provider-openai-compatible` remains at `0.1.0`. The owner has
+access to the `@aireachable` npm organization; the brand/trademark has not
+been legally cleared.
 Published releases use [Semantic Versioning](https://semver.org/):
 patches fix behavior without intentional public API changes; minors add features
 and, while version `0.x`, may contain clearly documented breaking changes.

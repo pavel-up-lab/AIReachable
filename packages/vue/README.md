@@ -4,7 +4,7 @@
 
 Headless Vue 3.5+ adapter for `@aireachable/core`. It exposes plan outcomes as refs; your registered functions still update your application's state. No components, DOM automation, router or model endpoint are provided.
 
-> **Not published.** The publisher owns the `@aireachable` organization. This is the self-contained adapter reference; the repository's `docs/guide.md` covers full integration.
+> Version `0.1.0` is published. This adapter reference describes the `0.2.0` release candidate, which is **not yet published**; the repository's `docs/guide.md` covers full integration.
 
 ## Use in component setup
 
@@ -39,7 +39,7 @@ const result = await assistant.request('Add one')
 // Vue renders state.count; result.status is the core outcome.
 ```
 
-In real components call `useCapabilityRuntime()` inside `setup`, then invoke `request()` from a user event handler. For backend writes, omit `confirmation: 'none'` and render a confirmation UI when `assistant.pending.value` is not null; call `assistant.confirm()` only on approval, otherwise `assistant.reject()`. Never auto-confirm a backend effect. Model configuration and credentials are owned by the application, not this adapter. The `pending` helper is an **unreleased** addition; `0.1.0` users can inspect `status`.
+In real components call `useCapabilityRuntime()` inside `setup`, then invoke `request()` from a user event handler. For backend writes, omit `confirmation: 'none'` and render a confirmation UI when `assistant.pending.value` is not null; call `assistant.confirm()` only on approval, otherwise `assistant.reject()`. Never auto-confirm a backend effect. Model configuration and credentials are owned by the application, not this adapter. The `pending` helper is included in the **unpublished `0.2.0` candidate**; `0.1.0` users can inspect `status`.
 
 ## Public exports and lifecycle
 

@@ -6,6 +6,8 @@ changes may require a new minor release. The initial `0.1.0` packages have been 
 
 ## Unreleased
 
+## 0.2.0 — core and Vue (release candidate; not yet published)
+
 - Added optional positional `defineCapability` and `createCapabilityBuilder` helpers
   for more concise authoring while keeping the `CapabilityRuntime` contract.
 - Added `defineArguments` for strict simple JSON objects shared by argument
@@ -23,6 +25,9 @@ changes may require a new minor release. The initial `0.1.0` packages have been 
   including independent planner hints and backend confirmation.
 - Add `summarizePlan` for argument-free UI progress with explicit failed-step
   reason and uncertain external outcome.
+
+## 0.1.0 — initial published packages
+
 - Framework-independent capability runtime with explicit validation, live checks,
   confirmation and structured partial-progress results.
 - Optional OpenAI-compatible Chat Completions planner and headless Vue adapter.

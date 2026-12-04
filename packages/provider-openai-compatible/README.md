@@ -4,7 +4,7 @@
 
 Optional HTTP implementation of AIReachable's `Planner` contract. Your application selects an OpenAI-compatible **Chat Completions** endpoint and model; this adapter requests a JSON plan, never executes functions. Pass it as `planner` to `@aireachable/core`, which treats the response as untrusted.
 
-> **Not published.** The publisher owns the `@aireachable` organization. This is a self-contained package reference; the repository's `docs/guide.md` walks through full application integration.
+> Version `0.1.0` is published and unchanged for this release. This is a self-contained package reference; the repository's `docs/guide.md` walks through full application integration.
 
 ## Configure in your application
 
