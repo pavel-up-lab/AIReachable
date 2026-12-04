@@ -38,6 +38,82 @@ describe('capability runtime', () => {
     expect(await runtime.request('still unsupported')).toMatchObject({ status: 'no_changes' })
   })
 
+  it.each([
+    { steps: [{ capability: 'open', args: { id: 'a' } }], expected: 'completed' },
+    { steps: [], expected: 'no_changes' },
+  ])('checks live context after awaited planning before $expected', async ({ steps, expected }) => {
+    let release!: (value: unknown) => void
+    let started!: () => void
+    const planning = new Promise<unknown>((resolve) => { release = resolve })
+    const called = new Promise<void>((resolve) => { started = resolve })
+    const execute = vi.fn()
+    const state = { revision: 1 }
+    const propose = vi.fn((_request: unknown) => {
+      started()
+      return planning
+    })
+    const runtime = new CapabilityRuntime({
+      planner: { propose }, getContext: () => ({ ...state }),
+      capabilities: [{ name: 'open', description: 'Open', schema, effect: 'local', confirmation: 'none', execute }],
+    })
+    const result = runtime.request('open project')
+    await called
+    expect(propose.mock.calls[0]?.[0]).toMatchObject({ context: { revision: 1 } })
+    state.revision = 2
+    release({ steps })
+    expect(await result).toEqual({ status: 'stale_planning', completed: [], unattempted: [] })
+    expect(execute).not.toHaveBeenCalled()
+    expect(() => runtime.reject()).toThrow('no pending plan')
+    // A new request may proceed once its own context remains stable.
+    expect((await runtime.request('try again')).status).toBe(expected)
+    if (expected === 'completed') expect(execute).toHaveBeenCalledOnce()
+  })
+
+  it('allows unchanged context and treats change-then-restore as equal snapshots', async () => {
+    const state = { revision: 1 }
+    const execute = vi.fn()
+    const propose = vi.fn(async () => {
+      state.revision = 2
+      state.revision = 1
+      return { steps: [{ capability: 'open', args: { id: 'a' } }] }
+    })
+    const runtime = new CapabilityRuntime({
+      planner: { propose }, getContext: () => ({ ...state }),
+      capabilities: [{ name: 'open', description: 'Open', schema, effect: 'local', confirmation: 'none', execute }],
+    })
+    expect(await runtime.request('open')).toMatchObject({ status: 'completed' })
+    expect(execute).toHaveBeenCalledOnce()
+    expect(propose).toHaveBeenCalledOnce()
+  })
+
+  it('keeps abort precedence over stale context and refuses a malformed proposal after context changes', async () => {
+    const state = { revision: 1 }
+    const controller = new AbortController()
+    const execute = vi.fn()
+    const cap: Capability<unknown> = {
+      name: 'open', description: 'Open', schema, effect: 'local', confirmation: 'none', execute,
+    }
+    const runtime = new CapabilityRuntime({
+      planner: { propose: async () => {
+        state.revision++
+        return { steps: [{ capability: 'open', args: { id: 'a' }, execute: 'attacker' }] }
+      } },
+      getContext: () => ({ ...state }), capabilities: [cap],
+    })
+    expect(await runtime.request('open')).toMatchObject({ status: 'stale_planning', completed: [] })
+    expect(execute).not.toHaveBeenCalled()
+    const aborted = new CapabilityRuntime({
+      planner: { propose: async () => {
+        state.revision++
+        controller.abort()
+        return { steps: [{ capability: 'open', args: { id: 'a' } }] }
+      } },
+      getContext: () => ({ ...state }), capabilities: [cap],
+    })
+    expect(await aborted.request('open', controller.signal)).toMatchObject({ status: 'cancelled' })
+    expect(execute).not.toHaveBeenCalled()
+  })
+
   it('passes only global model guidance and live context; checks each step independently', async () => {
     const calls: string[] = []
     let screen = 'list'
@@ -164,7 +240,7 @@ describe('capability runtime', () => {
     const oversized = new CapabilityRuntime({
       planner, capabilities: [cap], getContext: () => ({ secret: 'x'.repeat(70_000) }),
     })
-    expect(await oversized.request('anything')).toMatchObject({ status: 'planner_error' })
+    expect(await oversized.request('anything')).toMatchObject({ status: 'context_error' })
     expect(planner.propose).toHaveBeenCalledTimes(1)
     const untrustedParsed = setup([{ capability: 'open', args: { id: '1' } }], [{
       ...cap, schema: { parse: () => Object.defineProperty({}, 'constructor', { value: 1, enumerable: true }) },
@@ -174,6 +250,75 @@ describe('capability runtime', () => {
       status: 'failed', failed: { reason: 'invalid_args' },
     })
     expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('distinguishes invalid host context from planner failures without disclosing error details', async () => {
+    const execute = vi.fn()
+    const capability: Capability<unknown> = {
+      name: 'open', description: 'Open', schema, effect: 'local', confirmation: 'none', execute,
+    }
+    const propose = vi.fn(async () => ({ steps: [{ capability: 'open', args: { id: 'a' } }] }))
+    const invalid = new CapabilityRuntime({
+      planner: { propose }, capabilities: [capability],
+      getContext: () => { throw new Error('secret host detail') },
+    })
+    expect(await invalid.request('open')).toEqual({ status: 'context_error', completed: [], unattempted: [] })
+    expect(propose).not.toHaveBeenCalled()
+    let calls = 0
+    const lateInvalid = new CapabilityRuntime({
+      planner: { propose }, capabilities: [capability],
+      getContext: () => ++calls === 1 ? { revision: 1 } : { secret: 'x'.repeat(70_000) },
+    })
+    expect(await lateInvalid.request('open')).toEqual({ status: 'context_error', completed: [], unattempted: [] })
+    expect(execute).not.toHaveBeenCalled()
+    const failed = new CapabilityRuntime({
+      planner: { propose: async () => { throw new Error('secret provider detail') } },
+      capabilities: [capability], getContext: () => ({}),
+    })
+    expect(await failed.request('open')).toEqual({ status: 'planner_error', completed: [], unattempted: [] })
+  })
+
+  it('refuses oversized registry and aggregate model guidance before invoking planner', async () => {
+    const execute = vi.fn()
+    const propose = vi.fn(async (_request: unknown) => ({ steps: [] }))
+    const capability = (name: string, description = 'Open'): Capability<unknown> => ({
+      name, description, schema, effect: 'local', confirmation: 'none', execute,
+    })
+    const options = { planner: { propose }, getContext: () => ({} as unknown) }
+    expect(() => new CapabilityRuntime({
+      ...options, capabilities: Array.from({ length: 65 }, (_, index) => capability(`action${index}`)),
+    })).toThrow('capability registry limit')
+    expect(() => new CapabilityRuntime({
+      ...options, capabilities: Array.from({ length: 32 }, (_, index) => capability(`action${index}`, 'x'.repeat(1100))),
+    })).toThrow('capability guidance limit')
+    expect(() => new CapabilityRuntime({
+      ...options, capabilities: [capability('open', 'x'.repeat(33_000))],
+    })).toThrow('capability guidance limit')
+    expect(() => new CapabilityRuntime({
+      ...options, capabilities: [{ ...capability('open'), parameters: { payload: 'x'.repeat(33_000) } }],
+    })).toThrow('capability guidance limit')
+    expect(propose).not.toHaveBeenCalled()
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('snapshots bounded guidance and rejects oversized instructions before model invocation', async () => {
+    const parameters = { label: 'short' }
+    const capability: Capability<unknown> = {
+      name: 'open', description: 'Open', parameters, schema, effect: 'local',
+      confirmation: 'none', execute: vi.fn(),
+    }
+    const propose = vi.fn(async (_request: unknown) => ({ steps: [] }))
+    const runtime = new CapabilityRuntime({
+      planner: { propose }, capabilities: [capability], getContext: () => ({}),
+    })
+    parameters.label = 'x'.repeat(70_000)
+    capability.description = 'x'.repeat(70_000)
+    expect(await runtime.request('x'.repeat(4097))).toMatchObject({ status: 'invalid_plan' })
+    expect(propose).not.toHaveBeenCalled()
+    expect(await runtime.request('open')).toMatchObject({ status: 'no_changes' })
+    expect(propose.mock.calls[0]?.[0]).toMatchObject({
+      capabilities: [{ name: 'open', description: 'Open', parameters: { label: 'short' } }],
+    })
   })
 
   it('rechecks availability after confirmation and stops on unavailable steps', async () => {

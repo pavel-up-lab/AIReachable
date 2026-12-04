@@ -34,7 +34,7 @@ export type RuntimeStatus =
   | ({ status: 'pending'; pending: CompletedStep; effect: Capability['effect']; plan: Step[] } & Progress)
   | ({ status: 'failed'; failed: FailedStep } & Progress)
   | ({ status: 'rejected'; declined: CompletedStep } & Progress)
-  | { status: 'invalid_plan' | 'planner_error' | 'cancelled'; completed: []; unattempted: [] }
+  | { status: 'invalid_plan' | 'planner_error' | 'context_error' | 'stale_planning' | 'cancelled'; completed: []; unattempted: [] }
 
 export type RuntimeOptions = {
   planner: Planner
@@ -43,6 +43,8 @@ export type RuntimeOptions = {
 }
 
 const MAX_BYTES = 64 * 1024
+const MAX_CAPABILITIES = 64
+const MAX_GUIDANCE_BYTES = 32 * 1024
 const MAX_STEPS = 16
 const MAX_DEPTH = 32
 const encoder = new TextEncoder()
@@ -57,6 +59,7 @@ function safeData(value: unknown, seen = new Set<object>(), depth = 0, budget = 
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (typeof value !== 'object') throw new Error('non-data value')
   if (seen.has(value)) throw new Error('cyclic data')
+  if (Array.isArray(value) && value.length > MAX_BYTES) throw new Error('payload limit')
   const proto = Object.getPrototypeOf(value)
   if (Array.isArray(value) ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) {
     throw new Error('non-plain data')
@@ -109,21 +112,32 @@ function publicStatus(status: RuntimeStatus): RuntimeStatus {
 
 export class CapabilityRuntime {
   private readonly registry = new Map<string, Capability<unknown>>()
+  private readonly guidance: PlanRequest['capabilities']
   private pending?: { steps: Step[]; index: number; completed: CompletedStep[]; context: string }
   private busy = false
 
   constructor(private readonly options: RuntimeOptions) {
+    if (options.capabilities.length > MAX_CAPABILITIES) throw new Error('capability registry limit')
+    const guidance: PlanRequest['capabilities'] = []
     for (const capability of options.capabilities) {
       if (!/^[a-zA-Z][a-zA-Z0-9._-]{0,127}$/.test(capability.name) ||
           capability.name.split('.').some((part) => forbidden.has(part)) ||
-          this.registry.has(capability.name) || !capability.description ||
+          this.registry.has(capability.name) ||
+          typeof capability.description !== 'string' || !capability.description.trim() ||
           !['local', 'backend', 'unknown'].includes(capability.effect) ||
           (capability.confirmation !== undefined && !['required', 'none'].includes(capability.confirmation))) {
         throw new Error('invalid capability declaration')
       }
-      safeData(capability.parameters === undefined ? null : capability.parameters)
+      guidance.push({
+        name: capability.name, description: capability.description,
+        ...(capability.parameters === undefined ? {} : { parameters: safeData(capability.parameters) }),
+      })
+      if (encoder.encode(JSON.stringify(guidance)).length > MAX_GUIDANCE_BYTES) {
+        throw new Error('capability guidance limit')
+      }
       this.registry.set(capability.name, capability)
     }
+    this.guidance = guidance
   }
 
   async request(instruction: string, signal?: AbortSignal): Promise<RuntimeStatus> {
@@ -135,11 +149,18 @@ export class CapabilityRuntime {
     try {
       if (signal?.aborted) return { status: 'cancelled', completed: [], unattempted: [] }
       let raw: unknown
+      let context: unknown
+      let initialContext: string
       try {
-        const context = safeData(this.options.getContext())
+        context = safeData(this.options.getContext())
+        initialContext = JSON.stringify(context)
+      } catch {
+        return { status: 'context_error', completed: [], unattempted: [] }
+      }
+      try {
         raw = await this.options.planner.propose({
           instruction,
-          capabilities: [...this.registry.values()].map(({ name, description, parameters }) => ({
+          capabilities: this.guidance.map(({ name, description, parameters }) => ({
             name, description, ...(parameters === undefined ? {} : { parameters: safeData(parameters) }),
           })),
           context,
@@ -149,6 +170,15 @@ export class CapabilityRuntime {
         return { status: 'planner_error', completed: [], unattempted: [] }
       }
       if (signal?.aborted) return { status: 'cancelled', completed: [], unattempted: [] }
+      let currentContext: string
+      try {
+        currentContext = snapshot(this.options.getContext())
+      } catch {
+        return { status: 'context_error', completed: [], unattempted: [] }
+      }
+      if (currentContext !== initialContext) {
+        return { status: 'stale_planning', completed: [], unattempted: [] }
+      }
       let steps: Step[]
       try {
         steps = parseProposal(raw, this.registry)
