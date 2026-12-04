@@ -1,5 +1,5 @@
-import { CapabilityRuntime } from '@capability-runtime/core'
-import type { RuntimeOptions, RuntimeStatus } from '@capability-runtime/core'
+import { CapabilityRuntime } from '@aireachable/core'
+import type { RuntimeOptions, RuntimeStatus } from '@aireachable/core'
 import { getCurrentScope, onScopeDispose, shallowReadonly, shallowRef } from 'vue'
 import type { ShallowRef } from 'vue'
 

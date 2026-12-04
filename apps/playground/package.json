@@ -1,5 +1,5 @@
 {
-  "name": "@capability-runtime/playground",
+  "name": "@aireachable/playground",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,9 +10,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@capability-runtime/core": "workspace:*",
-    "@capability-runtime/provider-openai-compatible": "workspace:*",
-    "@capability-runtime/vue": "workspace:*",
+    "@aireachable/core": "workspace:*",
+    "@aireachable/provider-openai-compatible": "workspace:*",
+    "@aireachable/vue": "workspace:*",
     "vue": "^3.5.0"
   },
   "devDependencies": {

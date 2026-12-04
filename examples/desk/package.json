@@ -1,5 +1,5 @@
 {
-  "name": "@capability-runtime/example-desk",
+  "name": "@aireachable/example-desk",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,6 +9,6 @@
     "test": "corepack pnpm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@capability-runtime/core": "workspace:*"
+    "@aireachable/core": "workspace:*"
   }
 }

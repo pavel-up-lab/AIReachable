@@ -1,18 +1,18 @@
 [English](README.md) · [Русский](README.ru.md)
 
-# @capability-runtime/core
+# @aireachable/core
 
 Framework-independent AIReachable runtime. Your application registers functions and supplies a `Planner`; the core validates the proposed JSON plan and calls only those functions. No model transport, DOM handling, router or backend is included.
 
-> **Not published.** The package name/scope are provisional; this README is packaged with the release candidate. The source repository's `docs/guide.md` has a step-by-step walkthrough (not bundled into the tarball). The reference below stands alone in a package.
+> **Not published.** The publisher owns the `@aireachable` organization. This README is included in the release-candidate archive; the repository's `docs/guide.md` has a step-by-step walkthrough (not bundled). The reference below stands alone in a package.
 
 ## Public exports
 
-From `@capability-runtime/core`: `CapabilityRuntime` and the TypeScript types `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `Step`, `CompletedStep`, `FailedStep`. Internal subpaths are **not** public exports.
+From `@aireachable/core`: `CapabilityRuntime` and the TypeScript types `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `Step`, `CompletedStep`, `FailedStep`. Internal subpaths are **not** public exports.
 
 ```ts
-import { CapabilityRuntime } from '@capability-runtime/core'
-import type { Capability, Planner } from '@capability-runtime/core'
+import { CapabilityRuntime } from '@aireachable/core'
+import type { Capability, Planner } from '@aireachable/core'
 
 let count = 0
 const add: Capability<{ amount: number }> = {

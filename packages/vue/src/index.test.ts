@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { effectScope, reactive, watchEffect } from 'vue'
-import type { Capability, Planner, RuntimeOptions } from '@capability-runtime/core'
+import type { Capability, Planner, RuntimeOptions } from '@aireachable/core'
 import { CapabilityRuntimeUsageError, useCapabilityRuntime } from './index.js'
 
 function deferred<T>() {

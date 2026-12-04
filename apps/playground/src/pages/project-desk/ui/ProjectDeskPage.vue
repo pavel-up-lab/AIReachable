@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { resetDemo, state, type Project } from '../../../entities/project'
 import { useAssistant } from '../../../features/assistant'
-import type { RuntimeOptions } from '@capability-runtime/core'
+import type { RuntimeOptions } from '@aireachable/core'
 
 const props = defineProps<{ runtimeOptions: RuntimeOptions }>()
 const prompt = ref('Open Atlas launch, change its status to Done, add a task named Publish release notes, then submit it to the mock API.')

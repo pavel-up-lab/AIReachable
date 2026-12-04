@@ -17,13 +17,13 @@ importers:
 
   apps/playground:
     dependencies:
-      '@capability-runtime/core':
+      '@aireachable/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@capability-runtime/provider-openai-compatible':
+      '@aireachable/provider-openai-compatible':
         specifier: workspace:*
         version: link:../../packages/provider-openai-compatible
-      '@capability-runtime/vue':
+      '@aireachable/vue':
         specifier: workspace:*
         version: link:../../packages/vue
       vue:
@@ -45,16 +45,16 @@ importers:
 
   examples/counter:
     dependencies:
-      '@capability-runtime/core':
+      '@aireachable/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@capability-runtime/provider-openai-compatible':
+      '@aireachable/provider-openai-compatible':
         specifier: workspace:*
         version: link:../../packages/provider-openai-compatible
 
   examples/desk:
     dependencies:
-      '@capability-runtime/core':
+      '@aireachable/core':
         specifier: workspace:*
         version: link:../../packages/core
 
@@ -68,7 +68,7 @@ importers:
 
   packages/vue:
     dependencies:
-      '@capability-runtime/core':
+      '@aireachable/core':
         specifier: workspace:^
         version: link:../core
     devDependencies:

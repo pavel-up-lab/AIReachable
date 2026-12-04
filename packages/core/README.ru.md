@@ -1,18 +1,18 @@
 [English](README.md) · [Русский](README.ru.md)
 
-# @capability-runtime/core
+# @aireachable/core
 
 Независимое от UI ядро AIReachable. Приложение регистрирует функции и передаёт `Planner`; ядро проверяет JSON-план и вызывает только эти функции. В пакете нет транспорта модели, управления DOM, роутера или backend.
 
-> **Не опубликован.** Имя и scope предварительные. Этот README входит в архив кандидата в релиз; пошаговый пример также есть в `docs/guide.ru.md` исходного репозитория (в tarball его нет). Ниже — самостоятельный справочник для установленного пакета.
+> **Не опубликован.** Организация `@aireachable` принадлежит владельцу проекта. Этот README входит в архив кандидата в релиз; пошаговый пример также есть в `docs/guide.ru.md` исходного репозитория (в tarball его нет). Ниже — самостоятельный справочник для установленного пакета.
 
 ## Публичные экспорты
 
-Из `@capability-runtime/core`: `CapabilityRuntime` и типы `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `Step`, `CompletedStep`, `FailedStep`. Внутренние подпути **не экспортируются**.
+Из `@aireachable/core`: `CapabilityRuntime` и типы `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `Step`, `CompletedStep`, `FailedStep`. Внутренние подпути **не экспортируются**.
 
 ```ts
-import { CapabilityRuntime } from '@capability-runtime/core'
-import type { Capability, Planner } from '@capability-runtime/core'
+import { CapabilityRuntime } from '@aireachable/core'
+import type { Capability, Planner } from '@aireachable/core'
 
 let count = 0
 const add: Capability<{ amount: number }> = {

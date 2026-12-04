@@ -2,7 +2,7 @@
 
 # Интеграция AIReachable
 
-> **Пакеты не опубликованы.** Имена `@capability-runtime/*` и бренд AIReachable предварительные. Примеры запускаются внутри этого репозитория; для будущей публикации владелец выберет окончательные имена. Нужна Node.js 22.
+> **Пакеты не опубликованы.** Организация npm `@aireachable` принадлежит владельцу проекта, но пакеты ещё не выпущены. Юридическая проверка бренда AIReachable не завершена. Примеры запускаются внутри репозитория; нужна Node.js 22.
 
 AIReachable состоит из трёх частей: [ядро](../packages/core/README.ru.md) проверяет планы и вызывает зарегистрированные функции; [OpenAI-совместимый провайдер](../packages/provider-openai-compatible/README.ru.md) — одна из реализаций планировщика; [Vue-адаптер](../packages/vue/README.ru.md) даёт реактивный статус. Данные, навигация, сетевые эффекты, права и адрес модели принадлежат вашему приложению. В библиотеке нет поиска компонентов/DOM, сервера модели и backend.
 
@@ -11,8 +11,8 @@ AIReachable состоит из трёх частей: [ядро](../packages/co
 Какие действия разрешены, решает приложение, а не модель. Минимальный счётчик без UI-фреймворка:
 
 ```ts
-import { CapabilityRuntime } from '@capability-runtime/core'
-import type { Capability, Planner } from '@capability-runtime/core'
+import { CapabilityRuntime } from '@aireachable/core'
+import type { Capability, Planner } from '@aireachable/core'
 
 let count = 0
 const add: Capability<{ amount: number }> = {
@@ -63,12 +63,12 @@ const result = await runtime.request('Добавь два')
 console.log(result.status, count) // completed 2
 ```
 
-Готовый пример — [`examples/counter`](../examples/counter/README.ru.md). Для офлайн-режима выполните из корня `corepack pnpm install --frozen-lockfile`, `corepack pnpm build`, затем `corepack pnpm --filter @capability-runtime/example-counter start`.
+Готовый пример — [`examples/counter`](../examples/counter/README.ru.md). Для офлайн-режима выполните из корня `corepack pnpm install --frozen-lockfile`, `corepack pnpm build`, затем `corepack pnpm --filter @aireachable/example-counter start`.
 
 Для настоящей модели замените `planner` провайдером с настройками **приложения**:
 
 ```ts
-import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
+import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
 
 const modelPlanner = createOpenAICompatibleProvider({
   baseUrl: '/api/llm/v1', // Прокси вашего приложения на том же источнике.

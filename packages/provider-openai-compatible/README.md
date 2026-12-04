@@ -1,16 +1,16 @@
 [English](README.md) · [Русский](README.ru.md)
 
-# @capability-runtime/provider-openai-compatible
+# @aireachable/provider-openai-compatible
 
-Optional HTTP implementation of AIReachable's `Planner` contract. Your application selects an OpenAI-compatible **Chat Completions** endpoint and model; this adapter requests a JSON plan, never executes functions. Pass it as `planner` to `@capability-runtime/core`, which treats the response as untrusted.
+Optional HTTP implementation of AIReachable's `Planner` contract. Your application selects an OpenAI-compatible **Chat Completions** endpoint and model; this adapter requests a JSON plan, never executes functions. Pass it as `planner` to `@aireachable/core`, which treats the response as untrusted.
 
-> **Not published.** The package name/scope are provisional. This is a self-contained package reference; the repository's `docs/guide.md` walks through full application integration.
+> **Not published.** The publisher owns the `@aireachable` organization. This is a self-contained package reference; the repository's `docs/guide.md` walks through full application integration.
 
 ## Configure in your application
 
 ```ts
-import { CapabilityRuntime } from '@capability-runtime/core'
-import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
+import { CapabilityRuntime } from '@aireachable/core'
+import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
 
 const planner = createOpenAICompatibleProvider({
   baseUrl: '/api/llm/v1', // Application-owned same-origin proxy.

@@ -2,7 +2,7 @@
 
 # Counter example
 
-The smallest runnable integration of `@capability-runtime/core`. A plain TypeScript counter has two launch modes: a real local model or a deterministic offline planner. No Vue or application server.
+The smallest runnable integration of `@aireachable/core`. A plain TypeScript counter has two launch modes: a real local model or a deterministic offline planner. No Vue or application server.
 
 **Real model:** start an OpenAI-compatible server with `qwen3.8-flash-next-q2_0` at `http://127.0.0.1:8080/v1`, then from the repository root run:
 
@@ -16,7 +16,7 @@ corepack pnpm counter:model
 **Offline check:** no model required:
 
 ```sh
-corepack pnpm --filter @capability-runtime/example-counter start
+corepack pnpm --filter @aireachable/example-counter start
 ```
 
-Expected offline output: `{"status":"completed","count":2}`. Run its tests with `corepack pnpm --filter @capability-runtime/example-counter test`. The full [developer guide](../../docs/guide.md) covers the request flow, public API, confirmation, and Vue.
+Expected offline output: `{"status":"completed","count":2}`. Run its tests with `corepack pnpm --filter @aireachable/example-counter test`. The full [developer guide](../../docs/guide.md) covers the request flow, public API, confirmation, and Vue.

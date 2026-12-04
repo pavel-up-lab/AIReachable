@@ -11,7 +11,7 @@ const archives = []
 
 for (const name of names) {
   const result = JSON.parse(execFileSync('corepack', [
-    'pnpm', '--filter', `@capability-runtime/${name}`, 'pack', '--pack-destination', directory, '--json',
+    'pnpm', '--filter', `@aireachable/${name}`, 'pack', '--pack-destination', directory, '--json',
   ], { cwd: root, encoding: 'utf8' }))
   const paths = result.files.map((file) => file.path)
   for (const required of ['package.json', 'dist/index.js', 'dist/index.d.ts', 'README.md', 'README.ru.md', 'LICENSE']) {
@@ -24,9 +24,9 @@ for (const name of names) {
 }
 
 writeFileSync(join(directory, 'consumer.mjs'), `
-import { CapabilityRuntime } from '@capability-runtime/core'
-import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
-import { useCapabilityRuntime } from '@capability-runtime/vue'
+import { CapabilityRuntime } from '@aireachable/core'
+import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
+import { useCapabilityRuntime } from '@aireachable/vue'
 const result = await new CapabilityRuntime({
   planner: { propose: async () => ({ steps: [] }) },
   capabilities: [], getContext: () => ({}),
@@ -41,15 +41,15 @@ const installed = spawnSync('npm', [
 ], { cwd: directory, encoding: 'utf8' })
 if (installed.status !== 0) throw new Error(`Consumer installation failed: ${installed.stderr}`)
 for (const name of names) {
-  const manifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@capability-runtime', name, 'package.json'), 'utf8'))
+  const manifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@aireachable', name, 'package.json'), 'utf8'))
   if (manifest.private) throw new Error(`${name}: still private`)
   if (manifest.version !== '0.1.0') throw new Error(`${name}: unexpected version`)
   if (manifest.license !== 'MIT' || manifest.author !== 'Pavel Poroshin') {
     throw new Error(`${name}: missing release metadata`)
   }
 }
-const vueManifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@capability-runtime', 'vue', 'package.json'), 'utf8'))
-if (vueManifest.dependencies['@capability-runtime/core'] !== '^0.1.0') {
+const vueManifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@aireachable', 'vue', 'package.json'), 'utf8'))
+if (vueManifest.dependencies['@aireachable/core'] !== '^0.1.0') {
   throw new Error('Vue package must have a resolved core dependency')
 }
 execFileSync(process.execPath, [join(directory, 'consumer.mjs')], { cwd: directory, stdio: 'inherit' })

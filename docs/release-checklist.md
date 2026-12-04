@@ -4,10 +4,12 @@
 
 The workspace is a **release candidate for local integration**, not a
 production-backed application or a published npm release. Do not equate
-working tarballs with permission to ship them under the provisional scope.
+working tarballs with permission to publish the release.
 MIT licensing and copyright (2026 Pavel Poroshin) are included in each
 library archive. The repository URL is verified as
-`https://github.com/pavel-up-lab/AIReachable`; the npm scope is still provisional.
+`https://github.com/pavel-up-lab/AIReachable`; npm account `pavel_poroshin`
+owns the `@aireachable` organization. The final package names have been set,
+but their first versions have not been published.
 
 ## Reproducible checks
 
@@ -34,9 +36,9 @@ so a failure warrants inspection. This test is intentionally not in CI.
 
 ## Before any actual publication
 
-1. Verify the **AIReachable** brand, npm organization and final `@.../*` scope;
-   replace provisional `@capability-runtime/*` names in all manifests, imports,
-   lockfile and docs. Obtain the owner's explicit release authorization.
+1. Reconfirm npm account `pavel_poroshin` has ownership of `@aireachable`,
+   confirm package names and version `0.1.0` are available, and review the
+   AIReachable brand/trademark risk. Obtain the owner's explicit release authorization.
 2. Follow the [versioning policy](release-policy.md), update the changelog and
    versions together, and verify the published repository URL in package metadata.
    Current `0.1.0` and Node 22 floor are provisional; confirm browser/Vue targets.

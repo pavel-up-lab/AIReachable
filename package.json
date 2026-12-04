@@ -7,8 +7,8 @@
     "typecheck": "corepack pnpm -r run typecheck",
     "test": "corepack pnpm -r run test",
     "check:packages": "corepack pnpm build && node scripts/check-packages.mjs",
-    "playground": "corepack pnpm --filter @capability-runtime/core build && corepack pnpm --filter @capability-runtime/provider-openai-compatible build && corepack pnpm --filter @capability-runtime/playground dev",
-    "counter:model": "corepack pnpm --filter @capability-runtime/core build && corepack pnpm --filter @capability-runtime/provider-openai-compatible build && corepack pnpm --filter @capability-runtime/example-counter start:model"
+    "playground": "corepack pnpm --filter @aireachable/core build && corepack pnpm --filter @aireachable/provider-openai-compatible build && corepack pnpm --filter @aireachable/playground dev",
+    "counter:model": "corepack pnpm --filter @aireachable/core build && corepack pnpm --filter @aireachable/provider-openai-compatible build && corepack pnpm --filter @aireachable/example-counter start:model"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

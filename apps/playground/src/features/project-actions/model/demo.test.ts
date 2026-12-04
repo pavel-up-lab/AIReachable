@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, watchEffect } from 'vue'
-import { useCapabilityRuntime } from '@capability-runtime/vue'
+import { useCapabilityRuntime } from '@aireachable/vue'
 import { capabilities, createDemoOptions, createDemoRuntime } from '../index'
 import { resetDemo, state } from '../../../entities/project'
 

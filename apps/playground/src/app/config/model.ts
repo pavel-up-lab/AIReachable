@@ -1,4 +1,4 @@
-import type { OpenAICompatibleProviderOptions } from '@capability-runtime/provider-openai-compatible'
+import type { OpenAICompatibleProviderOptions } from '@aireachable/provider-openai-compatible'
 
 /** App-owned configuration. Public Vite env vars are never a place for API keys. */
 export function getModelConfig(env: Record<string, string | undefined> = import.meta.env): OpenAICompatibleProviderOptions {

@@ -1,6 +1,6 @@
-import { CapabilityRuntime } from '@capability-runtime/core'
-import type { Capability, Planner } from '@capability-runtime/core'
-import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
+import { CapabilityRuntime } from '@aireachable/core'
+import type { Capability, Planner } from '@aireachable/core'
+import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
 
 // One place to choose where planning requests go. This endpoint must already
 // exist; AIReachable does not start a model server or provide API credentials.

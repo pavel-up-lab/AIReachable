@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CapabilityRuntime } from '@capability-runtime/core'
-import type { Planner } from '@capability-runtime/core'
-import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
+import { CapabilityRuntime } from '@aireachable/core'
+import type { Planner } from '@aireachable/core'
+import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
 import { getModelConfig } from './model'
 
 describe('application-owned model configuration', () => {

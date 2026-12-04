@@ -1,5 +1,5 @@
-import { CapabilityRuntime } from '@capability-runtime/core'
-import type { Capability, Planner } from '@capability-runtime/core'
+import { CapabilityRuntime } from '@aireachable/core'
+import type { Capability, Planner } from '@aireachable/core'
 
 // Separate from the Vue playground: no UI, LLM, server, or external API.
 // The host owns the data, permissions, and persistence functions.

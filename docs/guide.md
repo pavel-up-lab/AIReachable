@@ -2,7 +2,7 @@
 
 # Integrating AIReachable
 
-> **Not published.** Package names `@capability-runtime/*` and the AIReachable brand are provisional. The examples below run within this workspace; after a future release, use the final names chosen by the owner. Requires Node.js 22.
+> **Not published.** The `@aireachable` npm organization belongs to the publisher, but these packages are not released. The AIReachable brand has not been legally cleared. Examples run in this workspace; requires Node.js 22.
 
 AIReachable has three optional layers: [core](../packages/core/README.md) runs registered functions and validates proposals; the [OpenAI-compatible provider](../packages/provider-openai-compatible/README.md) is one implementation of the planner interface; the [Vue adapter](../packages/vue/README.md) mirrors status as reactive refs. Your application owns state, routing, network effects, permissions and the model endpoint. There is no DOM discovery, model server or backend inside the library.
 
@@ -11,8 +11,8 @@ AIReachable has three optional layers: [core](../packages/core/README.md) runs r
 The host, not the model, decides which operations exist. For a minimal framework-free counter:
 
 ```ts
-import { CapabilityRuntime } from '@capability-runtime/core'
-import type { Capability, Planner } from '@capability-runtime/core'
+import { CapabilityRuntime } from '@aireachable/core'
+import type { Capability, Planner } from '@aireachable/core'
 
 let count = 0
 const add: Capability<{ amount: number }> = {
@@ -63,12 +63,12 @@ const result = await runtime.request('Add two')
 console.log(result.status, count) // completed 2
 ```
 
-The executable counter is [`examples/counter`](../examples/counter/README.md); to run its offline mode from the repo root, use `corepack pnpm install --frozen-lockfile`, `corepack pnpm build`, then `corepack pnpm --filter @capability-runtime/example-counter start`.
+The executable counter is [`examples/counter`](../examples/counter/README.md); to run its offline mode from the repo root, use `corepack pnpm install --frozen-lockfile`, `corepack pnpm build`, then `corepack pnpm --filter @aireachable/example-counter start`.
 
 For a real model, replace `planner` with an application-configured provider:
 
 ```ts
-import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
+import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
 
 const modelPlanner = createOpenAICompatibleProvider({
   baseUrl: '/api/llm/v1', // Your application-owned same-origin proxy.

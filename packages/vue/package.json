@@ -1,5 +1,5 @@
 {
-  "name": "@capability-runtime/vue",
+  "name": "@aireachable/vue",
   "version": "0.1.0",
   "description": "Headless Vue 3 adapter for AIReachable capability runtime",
   "license": "MIT",
@@ -31,7 +31,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@capability-runtime/core": "workspace:^"
+    "@aireachable/core": "workspace:^"
   },
   "peerDependencies": {
     "vue": "^3.5.0"

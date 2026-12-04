@@ -1,16 +1,16 @@
 [English](README.md) · [Русский](README.ru.md)
 
-# @capability-runtime/vue
+# @aireachable/vue
 
-Headless Vue 3.5+ adapter for `@capability-runtime/core`. It exposes plan outcomes as refs; your registered functions still update your application's state. No components, DOM automation, router or model endpoint are provided.
+Headless Vue 3.5+ adapter for `@aireachable/core`. It exposes plan outcomes as refs; your registered functions still update your application's state. No components, DOM automation, router or model endpoint are provided.
 
-> **Not published.** The package name/scope are provisional. This is the self-contained adapter reference; the repository's `docs/guide.md` covers full integration.
+> **Not published.** The publisher owns the `@aireachable` organization. This is the self-contained adapter reference; the repository's `docs/guide.md` covers full integration.
 
 ## Use in component setup
 
 ```ts
 import { reactive } from 'vue'
-import { useCapabilityRuntime } from '@capability-runtime/vue'
+import { useCapabilityRuntime } from '@aireachable/vue'
 
 const state = reactive({ count: 0 })
 // Provide an app-owned Planner, e.g. the OpenAI-compatible provider.
@@ -57,4 +57,4 @@ In real components call `useCapabilityRuntime()` inside `setup`, then invoke `re
 
 Each invocation creates an independent core runtime. If called in a Vue effect scope / component setup, scope disposal aborts active work and prevents later reactive updates. Outside a scope, cancel outstanding work yourself. Invalid action timing or use after disposal throws `CapabilityRuntimeUsageError` (also exported); errors from other thrown causes are exposed in `error` and rethrown. Abort is cooperative: it cannot interrupt a running host `execute` or undo previous effects. Inspect `result.completed` on partial failures rather than assuming atomic behavior.
 
-`RuntimeOptions` and `RuntimeStatus` types are re-exported from core. For capability contracts, result variants, confirmation and limits, consult the README shipped with `@capability-runtime/core`.
+`RuntimeOptions` and `RuntimeStatus` types are re-exported from core. For capability contracts, result variants, confirmation and limits, consult the README shipped with `@aireachable/core`.

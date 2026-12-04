@@ -1,5 +1,5 @@
 {
-  "name": "@capability-runtime/example-counter",
+  "name": "@aireachable/example-counter",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "start:model": "corepack pnpm run build && node run-model.mjs"
   },
   "dependencies": {
-    "@capability-runtime/core": "workspace:*",
-    "@capability-runtime/provider-openai-compatible": "workspace:*"
+    "@aireachable/core": "workspace:*",
+    "@aireachable/provider-openai-compatible": "workspace:*"
   }
 }

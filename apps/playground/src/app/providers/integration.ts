@@ -1,5 +1,5 @@
-import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
-import type { RuntimeOptions } from '@capability-runtime/core'
+import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
+import type { RuntimeOptions } from '@aireachable/core'
 import { getModelConfig } from '../config/model'
 import { getDemoContext } from '../../entities/project'
 

@@ -4,14 +4,14 @@
 
 AIReachable runs **application-registered functions proposed by a planner**. The model sees their names, descriptions, argument hints and a small application-provided context; it does not inspect components or click the DOM. The framework-independent core validates each proposal and asks for confirmation by default.
 
-> **Release candidate; not published.** AIReachable and `@capability-runtime/*` are provisional names. Installation commands for these names will not work from npm yet. The code has no application backend or production model proxy.
+> **Release candidate; not published.** The `@aireachable` npm organization is owned by the publisher; these packages are not on npm yet. The AIReachable brand/trademark has not been legally cleared. The code has no application backend or production model proxy.
 
 ## Documentation
 
 | If you want to… | Read |
 | --- | --- |
 | Connect the library to an application | [Integration walkthrough](docs/guide.md) |
-| Register actions and handle plans, confirmation and failures | [`@capability-runtime/core` reference](packages/core/README.md) |
+| Register actions and handle plans, confirmation and failures | [`@aireachable/core` reference](packages/core/README.md) |
 | Configure an OpenAI-compatible model endpoint | [HTTP provider reference](packages/provider-openai-compatible/README.md) |
 | Integrate with Vue 3 | [Vue adapter reference](packages/vue/README.md) |
 | Understand package boundaries | [Architecture](docs/architecture/package-boundaries.md) |
@@ -32,6 +32,6 @@ corepack pnpm test
 corepack pnpm check:packages
 ```
 
-For an offline counter without a model: `corepack pnpm --filter @capability-runtime/example-counter start`. For the live counter: run an OpenAI-compatible server at `http://127.0.0.1:8080/v1` with model `qwen3.8-flash-next-q2_0`, then run `corepack pnpm counter:model`. See the [playground instructions](apps/playground/README.md) for a UI example; it uses only synthetic data and a development-only model proxy.
+For an offline counter without a model: `corepack pnpm --filter @aireachable/example-counter start`. For the live counter: run an OpenAI-compatible server at `http://127.0.0.1:8080/v1` with model `qwen3.8-flash-next-q2_0`, then run `corepack pnpm counter:model`. See the [playground instructions](apps/playground/README.md) for a UI example; it uses only synthetic data and a development-only model proxy.
 
 The application owns the executable functions, permissions, server-side authorization, credentials and persistence. A multi-step plan can stop after some steps have executed: there is no automatic rollback or guarantee that a backend operation is idempotent.

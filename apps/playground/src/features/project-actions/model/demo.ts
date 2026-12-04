@@ -1,4 +1,4 @@
-import { CapabilityRuntime, type Capability, type Planner, type RuntimeOptions } from '@capability-runtime/core'
+import { CapabilityRuntime, type Capability, type Planner, type RuntimeOptions } from '@aireachable/core'
 import { getDemoContext, project, selected, state, submitToMockApi } from '../../../entities/project'
 import type { Project } from '../../../entities/project'
 import { record, text } from '../../../shared/lib/validation'

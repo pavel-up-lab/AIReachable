@@ -1,16 +1,16 @@
 [English](README.md) · [Русский](README.ru.md)
 
-# @capability-runtime/provider-openai-compatible
+# @aireachable/provider-openai-compatible
 
-Необязательная HTTP-реализация интерфейса `Planner` для AIReachable. Приложение выбирает OpenAI-совместимый endpoint **Chat Completions** и имя модели; провайдер запрашивает JSON-план, но не вызывает функции. Передайте его как `planner` в `@capability-runtime/core`: ядро считает ответ недоверенным.
+Необязательная HTTP-реализация интерфейса `Planner` для AIReachable. Приложение выбирает OpenAI-совместимый endpoint **Chat Completions** и имя модели; провайдер запрашивает JSON-план, но не вызывает функции. Передайте его как `planner` в `@aireachable/core`: ядро считает ответ недоверенным.
 
-> **Не опубликован.** Имя и scope предварительные. Это самостоятельный справочник установленного пакета; интеграция по шагам — в `docs/guide.ru.md` исходного репозитория.
+> **Не опубликован.** Организация `@aireachable` принадлежит владельцу проекта. Это самостоятельный справочник установленного пакета; интеграция по шагам — в `docs/guide.ru.md` исходного репозитория.
 
 ## Настройка в приложении
 
 ```ts
-import { CapabilityRuntime } from '@capability-runtime/core'
-import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
+import { CapabilityRuntime } from '@aireachable/core'
+import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
 
 const planner = createOpenAICompatibleProvider({
   baseUrl: '/api/llm/v1', // Прокси вашего приложения на том же источнике.
