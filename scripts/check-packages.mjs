@@ -1,0 +1,53 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+
+const root = new URL('../', import.meta.url)
+const directory = mkdtempSync(join(tmpdir(), 'aireachable-rc-'))
+const names = ['core', 'provider-openai-compatible', 'vue']
+const archives = []
+
+for (const name of names) {
+  const result = JSON.parse(execFileSync('corepack', [
+    'pnpm', '--filter', `@capability-runtime/${name}`, 'pack', '--pack-destination', directory, '--json',
+  ], { cwd: root, encoding: 'utf8' }))
+  const paths = result.files.map((file) => file.path)
+  for (const required of ['package.json', 'dist/index.js', 'dist/index.d.ts', 'README.md', 'README.ru.md']) {
+    if (!paths.includes(required)) throw new Error(`${name}: missing ${required}`)
+  }
+  if (paths.some((path) => path.startsWith('src/') || path.startsWith('test/'))) {
+    throw new Error(`${name}: package contains unpublished sources or tests`)
+  }
+  archives.push(result.filename)
+}
+
+writeFileSync(join(directory, 'consumer.mjs'), `
+import { CapabilityRuntime } from '@capability-runtime/core'
+import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
+import { useCapabilityRuntime } from '@capability-runtime/vue'
+const result = await new CapabilityRuntime({
+  planner: { propose: async () => ({ steps: [] }) },
+  capabilities: [], getContext: () => ({}),
+}).request('noop')
+if (result.status !== 'no_changes' || typeof createOpenAICompatibleProvider !== 'function' ||
+    typeof useCapabilityRuntime !== 'function') throw new Error('Public API smoke check failed')
+`)
+writeFileSync(join(directory, 'package.json'), '{"type":"module"}')
+// The consumer's only dependencies are the three generated tarballs and the Vue peer.
+const installed = spawnSync('npm', [
+  'install', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', directory, ...archives, 'vue@^3.5.0',
+], { cwd: directory, encoding: 'utf8' })
+if (installed.status !== 0) throw new Error(`Consumer installation failed: ${installed.stderr}`)
+for (const name of names) {
+  const manifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@capability-runtime', name, 'package.json'), 'utf8'))
+  if (manifest.private) throw new Error(`${name}: still private`)
+  if (manifest.version !== '0.1.0') throw new Error(`${name}: unexpected version`)
+}
+const vueManifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@capability-runtime', 'vue', 'package.json'), 'utf8'))
+if (vueManifest.dependencies['@capability-runtime/core'] !== '^0.1.0') {
+  throw new Error('Vue package must have a resolved core dependency')
+}
+execFileSync(process.execPath, [join(directory, 'consumer.mjs')], { cwd: directory, stdio: 'inherit' })
+console.log('Packaged consumer smoke check passed')

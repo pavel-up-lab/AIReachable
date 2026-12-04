@@ -34,6 +34,8 @@ Vite proxies same-origin `/api/llm/v1/...` requests to the local LLM server **on
 | `docs/` | **Documentation** | [Developer guide](docs/guide.md) and architecture decisions. |
 
 Dependency direction: **applications and examples → packages**, never the reverse. All `@capability-runtime/*` names are provisional workspace package identifiers, not published npm packages.
+See [package boundaries and playground FSD](docs/architecture/package-boundaries.md): FSD organizes the application, while library packages have small internal modules and stable root exports.
+For reproducible tarball/consumer checks and outstanding release gates, see the [release-candidate checklist](docs/release-checklist.md).
 
 ## Current boundaries
 

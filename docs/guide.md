@@ -10,14 +10,14 @@ AIReachable lets an application expose **specific functions** to an AI planner. 
 
 | Part | Location | Responsibility |
 | --- | --- | --- |
-| Application | Your code; see [`apps/playground/src/demo.ts`](../apps/playground/src/demo.ts) | Owns data, screens, navigation/change/backend functions, capability declarations and permission checks. |
+| Application | Your code; see [`apps/playground/src/features/project-actions/model/demo.ts`](../apps/playground/src/features/project-actions/model/demo.ts) | Owns data, screens, navigation/change/backend functions, capability declarations and permission checks. |
 | Core | `packages/core`, import `@capability-runtime/core` | Validates proposed names/args, fresh state and permissions, pauses for confirmation, invokes **only** registered functions, returns progress. No Vue dependency and no HTTP call to the model. |
 | Model provider | `packages/provider-openai-compatible` | Implements `Planner`: sends descriptions and context to an OpenAI-compatible Chat Completions endpoint and parses its response as an **untrusted** proposal. Never executes app actions. |
 | Vue adapter | `packages/vue` (optional) | `useCapabilityRuntime` exposes reactive `status`, `busy`, `error` and controls. Your application functions update state; Vue renders it. |
-| Integration point | Your code; see [`apps/playground/src/integration.ts`](../apps/playground/src/integration.ts) | Assembles `planner`, `capabilities` and `getContext`; not part of the library package. |
+| Integration point | Your code; see [`apps/playground/src/app/providers/integration.ts`](../apps/playground/src/app/providers/integration.ts) | Assembles `planner`, `capabilities` and `getContext`; not part of the library package. |
 | Examples / test app | `examples/counter`, `examples/desk`, `apps/playground` | **Consumers** of the packages, not library features: their state and APIs are not added to your app automatically. |
 
-Dependency direction: **application → library packages**. There is no library-owned backend, router, or component search. To integrate, create a `Planner`, register app functions as `Capability<T>`, provide `getContext`, pass the three to `new CapabilityRuntime({ planner, capabilities, getContext })` (or to the Vue composable), then call `request(userText)` and handle the result.
+Dependency direction: **application → library packages**. There is no library-owned backend, router, or component search. To integrate, create a `Planner`, register app functions as `Capability<T>`, provide `getContext`, pass the three to `new CapabilityRuntime({ planner, capabilities, getContext })` (or to the Vue composable), then call `request(userText)` and handle the result. The application supplies the endpoint and model via `createOpenAICompatibleProvider({ baseUrl, model, timeoutMs?, fetch? })`; the library does not choose either. See [package boundaries and FSD](architecture/package-boundaries.md).
 
 ## How the model selects an action — not a component search
 

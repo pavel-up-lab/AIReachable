@@ -1,0 +1,44 @@
+export type PlanRequest = {
+  instruction: string
+  capabilities: { name: string; description: string; parameters?: unknown }[]
+  context: unknown
+  signal?: AbortSignal
+}
+
+/** The application chooses which planning implementation/model to supply. */
+export type Planner = { propose(request: PlanRequest): Promise<unknown> }
+
+export type Capability<T = unknown> = {
+  name: string
+  description: string
+  parameters?: unknown
+  schema: { parse(input: unknown): T }
+  execute(args: T): Promise<unknown> | unknown
+  available?(args: T): boolean | Promise<boolean>
+  authorize?(args: T): boolean | Promise<boolean>
+  effect: 'local' | 'backend' | 'unknown'
+  confirmation?: 'required' | 'none'
+}
+
+export type Step = { capability: string; args: unknown }
+export type CompletedStep = { step: Step; index: number }
+export type FailedStep = {
+  step: Step
+  index: number
+  reason: 'invalid_args' | 'unavailable' | 'denied' | 'stale' | 'cancelled' | 'execution_error' | 'check_error'
+  outcomeUnknown: boolean
+}
+type Progress = { completed: CompletedStep[]; unattempted: Step[] }
+export type RuntimeStatus =
+  | ({ status: 'completed' } & Progress)
+  | { status: 'no_changes'; completed: []; unattempted: [] }
+  | ({ status: 'pending'; pending: CompletedStep; effect: Capability['effect']; plan: Step[] } & Progress)
+  | ({ status: 'failed'; failed: FailedStep } & Progress)
+  | ({ status: 'rejected'; declined: CompletedStep } & Progress)
+  | { status: 'invalid_plan' | 'planner_error' | 'context_error' | 'stale_planning' | 'cancelled'; completed: []; unattempted: [] }
+
+export type RuntimeOptions = {
+  planner: Planner
+  capabilities: Capability<unknown>[]
+  getContext(): unknown
+}

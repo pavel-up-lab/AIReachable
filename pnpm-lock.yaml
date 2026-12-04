@@ -13,7 +13,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.0.15
-        version: 4.1.12(vite@8.4.1(esbuild@0.28.2))
+        version: 4.1.12(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2))
 
   apps/playground:
     dependencies:
@@ -30,12 +30,15 @@ importers:
         specifier: ^3.5.0
         version: 3.5.47(typescript@5.9.3)
     devDependencies:
+      '@types/node':
+        specifier: ^22.15.0
+        version: 22.20.7
       '@vitejs/plugin-vue':
         specifier: ^6.0.0
-        version: 6.1.1(vite@7.3.8(lightningcss@1.33.0))(vue@3.5.47(typescript@5.9.3))
+        version: 6.1.1(vite@7.3.8(@types/node@22.20.7)(lightningcss@1.33.0))(vue@3.5.47(typescript@5.9.3))
       vite:
         specifier: ^7.0.0
-        version: 7.3.8(lightningcss@1.33.0)
+        version: 7.3.8(@types/node@22.20.7)(lightningcss@1.33.0)
       vue-tsc:
         specifier: ^3.0.0
         version: 3.3.14(typescript@5.9.3)
@@ -66,7 +69,7 @@ importers:
   packages/vue:
     dependencies:
       '@capability-runtime/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
     devDependencies:
       vue:
@@ -513,6 +516,9 @@ packages:
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
+  '@types/node@22.20.7':
+    resolution: {integrity: sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw==}
+
   '@vitejs/plugin-vue@6.1.1':
     resolution: {integrity: sha512-ESHe2nVa454xILK3YHLF0NCbtk6CMib3VdxAcGuyis1P6amD5WtTxkPXrQc6s6NtGzqz/Nf9aNA22wJJA8rK7g==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -812,6 +818,9 @@ packages:
     resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
     engines: {node: '>=14.17'}
     hasBin: true
+
+  undici-types@6.21.0:
+    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
 
   vite@7.3.8:
     resolution: {integrity: sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==}
@@ -1210,10 +1219,14 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
-  '@vitejs/plugin-vue@6.1.1(vite@7.3.8(lightningcss@1.33.0))(vue@3.5.47(typescript@5.9.3))':
+  '@types/node@22.20.7':
+    dependencies:
+      undici-types: 6.21.0
+
+  '@vitejs/plugin-vue@6.1.1(vite@7.3.8(@types/node@22.20.7)(lightningcss@1.33.0))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
-      vite: 7.3.8(lightningcss@1.33.0)
+      vite: 7.3.8(@types/node@22.20.7)(lightningcss@1.33.0)
       vue: 3.5.47(typescript@5.9.3)
 
   '@vitest/expect@4.1.12':
@@ -1225,13 +1238,13 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.0
 
-  '@vitest/mocker@4.1.12(vite@8.4.1(esbuild@0.28.2))':
+  '@vitest/mocker@4.1.12(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.4.1(esbuild@0.28.2)
+      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -1556,7 +1569,9 @@ snapshots:
 
   typescript@5.9.3: {}
 
-  vite@7.3.8(lightningcss@1.33.0):
+  undici-types@6.21.0: {}
+
+  vite@7.3.8(@types/node@22.20.7)(lightningcss@1.33.0):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -1565,10 +1580,11 @@ snapshots:
       rollup: 4.69.3
       tinyglobby: 0.2.17
     optionalDependencies:
+      '@types/node': 22.20.7
       fsevents: 2.3.3
       lightningcss: 1.33.0
 
-  vite@8.4.1(esbuild@0.28.2):
+  vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -1576,14 +1592,15 @@ snapshots:
       rolldown: 1.3.4
       tinyglobby: 0.2.17
     optionalDependencies:
+      '@types/node': 22.20.7
       esbuild: 0.28.2
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@4.1.12(vite@8.4.1(esbuild@0.28.2)):
+  vitest@4.1.12(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.4.1(esbuild@0.28.2))
+      '@vitest/mocker': 4.1.12(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -1600,8 +1617,10 @@ snapshots:
       tinyexec: 1.4.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
-      vite: 8.4.1(esbuild@0.28.2)
+      vite: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)
       why-is-node-running: 2.3.0
+    optionalDependencies:
+      '@types/node': 22.20.7
     transitivePeerDependencies:
       - msw
 

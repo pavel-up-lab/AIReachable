@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useCapabilityRuntime } from '@capability-runtime/vue'
-import { capabilities, resetDemo, state, type Project } from './demo'
-import { createPlaygroundOptions } from './integration'
+import { resetDemo, state, type Project } from '../../../entities/project'
+import { useAssistant } from '../../../features/assistant'
+import type { RuntimeOptions } from '@capability-runtime/core'
 
+const props = defineProps<{ runtimeOptions: RuntimeOptions }>()
 const prompt = ref('Open Atlas launch, change its status to Done, add a task named Publish release notes, then submit it to the mock API.')
 // The composable owns the runtime, action state, and cancellation on scope disposal.
-const { status, busy, error, request, confirm, reject } = useCapabilityRuntime(createPlaygroundOptions())
+const { status, busy, error, request, confirm, reject } = useAssistant(props.runtimeOptions)
 const showStatus = ref(true)
 const result = computed(() => showStatus.value ? status.value : null)
 const visibleError = computed(() => showStatus.value ? error.value : null)
@@ -70,10 +71,10 @@ function reset(): void {
           <textarea id="prompt" v-model="prompt" rows="4" :disabled="busy || result?.status === 'pending'" />
            <div class="actions"><button class="primary" :disabled="busy || result?.status === 'pending' || !prompt.trim()" @click="requestPlan">{{ busy ? 'Working…' : 'Plan & run' }}</button>
             <button class="secondary" :disabled="busy || result?.status === 'pending'" @click="reset">Reset sample</button></div>
-          <p class="hint">Prompts go to <code>/api/llm/v1</code> via the local Vite proxy. Only after confirmation, fictional project data is POSTed to the public <a href="https://jsonplaceholder.typicode.com/guide/" target="_blank" rel="noopener noreferrer">JSONPlaceholder</a> API. It does not persist writes. Never enter real data here.</p>
+          <p class="hint">Prompts go to the app-configured model endpoint (local Vite proxy by default). Only after confirmation, fictional project data is POSTed to the public <a href="https://jsonplaceholder.typicode.com/guide/" target="_blank" rel="noopener noreferrer">JSONPlaceholder</a> API. It does not persist writes. Never enter real data here.</p>
           <div class="divider"></div>
           <h3>Registered capabilities <small>both screens</small></h3>
-          <ul class="capabilities"><li v-for="capability in capabilities" :key="capability.name"><code>{{ capability.name }}</code><span>{{ capability.effect }} · {{ capability.confirmation === 'none' ? 'automatic' : 'confirm' }}</span></li></ul>
+          <ul class="capabilities"><li v-for="capability in runtimeOptions.capabilities" :key="capability.name"><code>{{ capability.name }}</code><span>{{ capability.effect }} · {{ capability.confirmation === 'none' ? 'automatic' : 'confirm' }}</span></li></ul>
           <div class="divider"></div>
           <h3>Plan progress</h3>
           <p v-if="!result" class="muted">No plan yet. Try the sample prompt above.</p>

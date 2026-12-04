@@ -2,6 +2,8 @@
   "name": "@capability-runtime/core",
   "version": "0.1.0",
   "type": "module",
+  "files": ["dist", "README.md", "README.ru.md"],
+  "engines": { "node": ">=22" },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

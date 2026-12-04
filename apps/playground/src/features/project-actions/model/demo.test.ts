@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, watchEffect } from 'vue'
 import { useCapabilityRuntime } from '@capability-runtime/vue'
-import { capabilities, createDemoOptions, createDemoRuntime, resetDemo, state } from './demo'
+import { capabilities, createDemoOptions, createDemoRuntime } from '../index'
+import { resetDemo, state } from '../../../entities/project'
 
 beforeEach(resetDemo)
 afterEach(() => vi.restoreAllMocks())

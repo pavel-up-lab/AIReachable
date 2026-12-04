@@ -1,14 +1,13 @@
 import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
 import type { RuntimeOptions } from '@capability-runtime/core'
-import { capabilities, getDemoContext } from './demo'
+import { getModelConfig } from '../config/model'
+import { getDemoContext } from '../../entities/project'
 
 // Application integration boundary: model transport and registered host functions
 // are assembled here. The packages never import this application or its UI.
-export function createPlaygroundOptions(): RuntimeOptions {
+export function createPlaygroundOptions(capabilities: RuntimeOptions['capabilities']): RuntimeOptions {
   return {
-    planner: createOpenAICompatibleProvider({
-      baseUrl: '/api/llm/v1', model: 'qwen3.8-flash-next-q2_0',
-    }),
+    planner: createOpenAICompatibleProvider(getModelConfig()),
     capabilities,
     getContext: getDemoContext,
   }
