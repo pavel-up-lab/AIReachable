@@ -1,4 +1,4 @@
-import { reactive, toRaw } from 'vue'
+import { reactive } from 'vue'
 import { CapabilityRuntime, type Capability, type Planner, type RuntimeOptions } from '@capability-runtime/core'
 import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
 
@@ -8,34 +8,27 @@ export type Project = {
   summary: string
   details: { status: 'Planning' | 'In progress' | 'Done'; owner: string }
   tasks: { id: string; title: string }[]
-  savedRevision: number
+  acknowledgedRequests: number
 }
 
 const samples = (): Project[] => [
   { id: 'atlas', name: 'Atlas launch', summary: 'Ship the customer-facing planning workspace.',
     details: { status: 'In progress', owner: 'Maya' },
-    tasks: [{ id: 'a1', title: 'Review launch checklist' }, { id: 'a2', title: 'Prepare stakeholder update' }], savedRevision: 0 },
+     tasks: [{ id: 'a1', title: 'Review launch checklist' }, { id: 'a2', title: 'Prepare stakeholder update' }], acknowledgedRequests: 0 },
   { id: 'harbor', name: 'Harbor migration', summary: 'Move the onboarding flow to the new platform.',
     details: { status: 'Planning', owner: 'Leo' },
-    tasks: [{ id: 'h1', title: 'Map existing dependencies' }], savedRevision: 0 },
+     tasks: [{ id: 'h1', title: 'Map existing dependencies' }], acknowledgedRequests: 0 },
 ]
 
-// LOCAL DEMO simulated server persistence only. This never performs a network save.
-const demoServer = new Map<string, Project>()
-export const state = reactive<{ projects: Project[]; selectedId: string | null; lastSaved: string }>({
-  projects: samples(), selectedId: null, lastSaved: '',
+// Fictional data only: never send real application data to this public demo API.
+export const state = reactive<{ projects: Project[]; selectedId: string | null; lastResponse: string }>({
+  projects: samples(), selectedId: null, lastResponse: '',
 })
 
 export function resetDemo(): void {
   state.projects = samples()
   state.selectedId = null
-  state.lastSaved = ''
-  demoServer.clear()
-}
-
-export function savedCopy(id: string): Project | undefined {
-  const project = demoServer.get(id)
-  return project && structuredClone(project)
+  state.lastResponse = ''
 }
 
 function record(input: unknown, keys: string[]): Record<string, unknown> {
@@ -111,22 +104,40 @@ const addTask: Capability<{ projectId: string; title: string }> = {
   },
 }
 
-// Explicit host function: the model cannot save directly. Core pauses before calling this.
-export function submitToLocalDemo(projectId: string): void {
+// Explicit host function: the model cannot call fetch directly. JSONPlaceholder
+// acknowledges POSTs but does not persist them; only synthetic demo data is sent.
+export async function submitToMockApi(projectId: string, fetchImpl: typeof fetch = fetch): Promise<void> {
   const source = project(projectId)
-  source.savedRevision++
-  demoServer.set(projectId, structuredClone(toRaw(source)))
-  state.lastSaved = `${source.name} revision ${source.savedRevision} stored in LOCAL DEMO memory (not a remote server).`
+  const response = await fetchImpl('https://jsonplaceholder.typicode.com/posts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    body: JSON.stringify({
+      title: source.name,
+      body: JSON.stringify({
+        status: source.details.status, owner: source.details.owner,
+        tasks: source.tasks.map(({ title }) => title),
+      }),
+      userId: 1,
+    }),
+  })
+  if (response.status !== 201) throw new Error('Mock API did not accept the request')
+  const result: unknown = await response.json()
+  if (!result || typeof result !== 'object' || !('id' in result) ||
+      typeof result.id !== 'number' || !Number.isSafeInteger(result.id) || result.id <= 0) {
+    throw new Error('Mock API returned an invalid response')
+  }
+  source.acknowledgedRequests++
+  state.lastResponse = `JSONPlaceholder acknowledged ${source.name} as post #${result.id}. This is a fake response: nothing was saved remotely.`
 }
 
 const submit: Capability<{ projectId: string }> = {
-  name: 'project.submit_local_demo',
-  description: 'Submit the open project to LOCAL DEMO simulated in-memory server storage. Requires explicit user confirmation; NOT a real remote save.',
+  name: 'project.submit_mock_api',
+  description: 'POST the open fictional project to the public JSONPlaceholder mock API. Requires user confirmation. Its response is fake; no data is persisted.',
   parameters: { type: 'object', additionalProperties: false, required: ['projectId'], properties: { projectId: { type: 'string' } } },
   schema: { parse(input) { const data = record(input, ['projectId']); return { projectId: text(data.projectId) } } },
-  effect: 'backend', confirmation: 'required',
+  effect: 'backend',
   available: ({ projectId }) => selected(projectId),
-  execute: ({ projectId }) => submitToLocalDemo(projectId),
+  execute: ({ projectId }) => submitToMockApi(projectId),
 }
 
 export const capabilities = [navigate, changeField, addTask, submit]
@@ -140,8 +151,8 @@ export function createDemoOptions(planner: Planner = createOpenAICompatibleProvi
     getContext: () => ({
       screen: state.selectedId === null ? 'list' : 'details',
       selectedId: state.selectedId,
-      projects: state.projects.map(({ id, name, summary, details, tasks, savedRevision }) =>
-        ({ id, name, summary, details: { ...details }, tasks: tasks.map(({ id, title }) => ({ id, title })), savedRevision })),
+       projects: state.projects.map(({ id, name, summary, details, tasks, acknowledgedRequests }) =>
+         ({ id, name, summary, details: { ...details }, tasks: tasks.map(({ id, title }) => ({ id, title })), acknowledgedRequests })),
     }),
   }
 }

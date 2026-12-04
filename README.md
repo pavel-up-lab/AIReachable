@@ -18,16 +18,16 @@ corepack pnpm install
 corepack pnpm playground
 ```
 
-Open `http://127.0.0.1:5173/`. Try: “Open Atlas launch, change its status to Done, add a task named Publish release notes, then submit it.”
+Open `http://127.0.0.1:5173/`. Try: “Open Atlas launch, change its status to Done, add a task named Publish release notes, then submit it to the mock API.”
 
-Vite proxies same-origin `/api/llm/v1/...` requests to the local LLM server **only in development**. No API key is embedded. The project list and the confirmed “submit” result are **synthetic in-memory demo data, not a remote project backend**. Run `corepack pnpm build`, `corepack pnpm typecheck`, and `corepack pnpm test` to check the workspace.
+Vite proxies same-origin `/api/llm/v1/...` requests to the local LLM server **only in development**. No API key is embedded. The project list is synthetic local data; after confirmation, the app sends it directly to the public [JSONPlaceholder](https://jsonplaceholder.typicode.com/guide/) mock API. Its response is fake and **does not persist anything**. Do not enter real data into the playground. Run `corepack pnpm build`, `corepack pnpm typecheck`, and `corepack pnpm test` to check the workspace.
 
 ## Current boundaries
 
 - `packages/core`: framework-independent capability registry, validation, execution, confirmation gate and structured progress/failure results.
 - `packages/provider-openai-compatible`: real HTTP planner for a compatible Chat Completions endpoint. Its JSON output is untrusted; core validates it before invoking any function.
 - `packages/vue`: [headless Vue composable](packages/vue/README.md) exposing reactive plan status, confirmation controls and cleanup. Application-owned functions still update Vue state.
-- `apps/playground`: Vue application with two screens and four registered capabilities. Navigation and local edits run immediately by explicit developer opt-out; simulated submit pauses for confirmation.
+- `apps/playground`: Vue application with two screens and four registered capabilities. Navigation and local edits run immediately by explicit developer opt-out; a real HTTP POST to a public mock API pauses for confirmation.
 
 Unknown effects require confirmation by default. An application must accurately declare which functions have backend or autosave effects; the runtime cannot infer side effects from a function name. Backend authorization and validation remain the application's responsibility. Multi-step plans can partially complete; there is no automatic rollback or universal preview of arbitrary function effects.
 

@@ -1,14 +1,21 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, watchEffect } from 'vue'
 import { useCapabilityRuntime } from '@capability-runtime/vue'
-import { capabilities, createDemoOptions, createDemoRuntime, resetDemo, savedCopy, state } from './demo'
+import { capabilities, createDemoOptions, createDemoRuntime, resetDemo, state } from './demo'
 
 beforeEach(resetDemo)
+afterEach(() => vi.restoreAllMocks())
+
+function mockPost() {
+  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 101 }), {
+    status: 201, headers: { 'Content-Type': 'application/json' },
+  }))
+}
 
 describe('host capabilities', () => {
   it('registers both-screen capabilities and updates nested reactive state', async () => {
     expect(capabilities.map((item) => item.name)).toEqual([
-      'project.navigate', 'project.change_detail', 'project.add_task', 'project.submit_local_demo',
+      'project.navigate', 'project.change_detail', 'project.add_task', 'project.submit_mock_api',
     ])
     const navigate = capabilities[0]!
     const edit = capabilities[1]!
@@ -19,38 +26,45 @@ describe('host capabilities', () => {
     expect(state.selectedId).toBe('atlas')
     expect(state.projects[0]?.details.status).toBe('Done')
     expect(state.projects[0]?.tasks.at(-1)?.title).toBe('Release notes')
-    expect(savedCopy('atlas')).toBeUndefined()
+    expect(state.projects[0]?.acknowledgedRequests).toBe(0)
     expect(() => edit.schema.parse({ projectId: 'atlas', field: 'status', value: 'Bad' })).toThrow()
     expect(() => add.schema.parse({ projectId: 'atlas', title: 'ok', extra: 1 })).toThrow()
   })
 
-  it('requires explicit runtime confirmation before simulated persistence', async () => {
+  it('requires confirmation before a real HTTP POST to the mock API', async () => {
+    const fetchMock = mockPost()
     // The test supplies a model proposal without contacting the real endpoint.
     const runtime = createDemoRuntime({ propose: async () => ({ steps: [
       { capability: 'project.navigate', args: { projectId: 'harbor' } },
-      { capability: 'project.submit_local_demo', args: { projectId: 'harbor' } },
+      { capability: 'project.submit_mock_api', args: { projectId: 'harbor' } },
     ] }) })
-    const pending = await runtime.request('Save Harbor locally')
+    const pending = await runtime.request('Submit Harbor to mock API')
     expect(pending.status).toBe('pending')
     expect(state.selectedId).toBe('harbor')
-    expect(savedCopy('harbor')).toBeUndefined()
+    expect(fetchMock).not.toHaveBeenCalled()
     expect(runtime.reject().status).toBe('rejected')
-    expect(savedCopy('harbor')).toBeUndefined()
-    const next = await runtime.request('Save Harbor locally')
+    expect(fetchMock).not.toHaveBeenCalled()
+    const next = await runtime.request('Submit Harbor to mock API')
     expect(next.status).toBe('pending')
     expect((await runtime.confirm()).status).toBe('completed')
-    expect(savedCopy('harbor')?.savedRevision).toBe(1)
-    expect(state.lastSaved).toContain('LOCAL DEMO')
+    expect(fetchMock).toHaveBeenCalledOnce()
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toBe('https://jsonplaceholder.typicode.com/posts')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toMatchObject({ title: 'Harbor migration', userId: 1 })
+    expect(state.projects[1]?.acknowledgedRequests).toBe(1)
+    expect(state.lastResponse).toContain('nothing was saved remotely')
   })
 
-  it('drives reactive navigation, editing, and local confirmation through the Vue adapter', async () => {
+  it('drives reactive navigation, editing, and mock HTTP confirmation through the Vue adapter', async () => {
+    const fetchMock = mockPost()
     const scope = effectScope()
     const adapter = scope.run(() => useCapabilityRuntime(createDemoOptions({
       propose: async () => ({ steps: [
         { capability: 'project.navigate', args: { projectId: 'atlas' } },
         { capability: 'project.change_detail', args: { projectId: 'atlas', field: 'status', value: 'Done' } },
         { capability: 'project.add_task', args: { projectId: 'atlas', title: 'Publish release notes' } },
-        { capability: 'project.submit_local_demo', args: { projectId: 'atlas' } },
+        { capability: 'project.submit_mock_api', args: { projectId: 'atlas' } },
       ] }),
     })))!
     const observed: string[] = []
@@ -64,16 +78,36 @@ describe('host capabilities', () => {
       expect(adapter.busy.value).toBe(false)
       expect(adapter.error.value).toBeNull()
       expect(state.projects[0]?.tasks.at(-1)?.title).toBe('Publish release notes')
-      expect(savedCopy('atlas')).toBeUndefined()
+      expect(fetchMock).not.toHaveBeenCalled()
       expect(observed).toContain('atlas:Done:pending')
 
       expect((await adapter.confirm()).status).toBe('completed')
       expect(adapter.status.value?.status).toBe('completed')
-      expect(savedCopy('atlas')?.details.status).toBe('Done')
-      expect(savedCopy('atlas')?.tasks.at(-1)?.title).toBe('Publish release notes')
+      expect(fetchMock).toHaveBeenCalledOnce()
+      expect(JSON.parse((fetchMock.mock.calls[0]![1]?.body as string)).body).toContain('Publish release notes')
+      expect(state.projects[0]?.acknowledgedRequests).toBe(1)
       expect(observed).toContain('atlas:Done:completed')
     } finally {
       scope.stop()
     }
+  })
+
+  it('stops and reports uncertain outcome if the mock API request fails', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'))
+    const runtime = createDemoRuntime({ propose: async () => ({ steps: [
+      { capability: 'project.navigate', args: { projectId: 'atlas' } },
+      { capability: 'project.submit_mock_api', args: { projectId: 'atlas' } },
+    ] }) })
+    expect((await runtime.request('Submit Atlas')).status).toBe('pending')
+    const result = await runtime.confirm()
+    expect(result.status).toBe('failed')
+    if (result.status === 'failed') {
+      expect(result.completed).toHaveLength(1)
+      expect(result.failed.reason).toBe('execution_error')
+      expect(result.failed.outcomeUnknown).toBe(true)
+    }
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(state.projects[0]?.acknowledgedRequests).toBe(0)
+    expect(state.lastResponse).toBe('')
   })
 })
