@@ -3,7 +3,7 @@
 # Vue adapter for capability runtime
 
 Headless Vue 3.5+ composable for `@capability-runtime/core`. Import from
-`@capability-runtime/vue` (not `@intentui`, which collides with an existing name).
+`@capability-runtime/vue` (the AIReachable npm namespace has not been verified).
 The host supplies globally available capabilities, a planner and context; this
 package does not depend on a router, DOM, or any particular application.
 

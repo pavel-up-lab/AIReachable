@@ -39,7 +39,7 @@ The separation between proposal and invocation is the architectural boundary. Th
 - How to represent dynamic argument sources, unavailable actions, and partial/uncertain outcomes in the planner/runtime protocol.
 - Confirmation granularity and expiry, revalidation after a pause, concurrency/stale-state handling, and idempotency/retry strategy for backend effects.
 - How to test developer declarations against actual effects and expose audit/observability without leaking sensitive arguments.
-- Product naming: **Intent UI** already names an unrelated project at [intentui.com](https://intentui.com/). Rename remains pending; this ADR makes **no commitment** to an `@intentui` package namespace.
+- Product naming: **AIReachable** was selected as the working name after **Intent UI** was found to belong to an unrelated project at [intentui.com](https://intentui.com/). No trademark, domain, or npm namespace has been cleared; package names remain provisional.
 
 ## References
 

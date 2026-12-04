@@ -35,7 +35,7 @@ function reset(): void {
 <template>
   <div class="shell">
     <header class="topbar">
-      <div class="brand"><span class="mark">◆</span><span>Project desk <small>CAPABILITY PLAYGROUND</small></span></div>
+      <div class="brand"><span class="mark">◆</span><span>Project desk <small>AIREACHABLE PLAYGROUND</small></span></div>
       <span class="environment">LOCAL DEMO · simulated persistence</span>
     </header>
     <main>

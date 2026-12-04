@@ -1,9 +1,9 @@
 [English](README.md) · [Русский](README.ru.md)
 
-# Capability runtime prototype
+# AIReachable — capability runtime prototype
 
-> **IntentUI is a working name, not a cleared product name or npm namespace.**
-> An unrelated project already uses [Intent UI](https://intentui.com/).
+> **AIReachable is the selected working product name, not a cleared trademark, domain or npm namespace.**
+> Package names remain `@capability-runtime/*` until a publishing namespace is verified.
 
 An experimental TypeScript runtime for AI-proposed calls to functions explicitly registered by an application. It does **not** click UI elements or discover arbitrary application functions. The model proposes a sequence; the runtime validates each proposed action and its arguments, checks live availability, pauses for developer-declared confirmation, and invokes application-owned functions. Vue reflects changes made to its reactive state.
 
