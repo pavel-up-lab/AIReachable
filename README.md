@@ -28,6 +28,7 @@ Vite proxies same-origin `/api/llm/v1/...` requests to the local LLM server **on
 - `packages/provider-openai-compatible`: real HTTP planner for a compatible Chat Completions endpoint. Its JSON output is untrusted; core validates it before invoking any function.
 - `packages/vue`: [headless Vue composable](packages/vue/README.md) exposing reactive plan status, confirmation controls and cleanup. Application-owned functions still update Vue state.
 - `apps/playground`: Vue application with two screens and four registered capabilities. Navigation and local edits run immediately by explicit developer opt-out; a real HTTP POST to a public mock API pauses for confirmation.
+- `apps/desk-example`: [framework-free host example](apps/desk-example/README.md) with a deterministic planner and tests of confirmation, rejection, and permission changes. It uses no LLM or network.
 
 Unknown effects require confirmation by default. An application must accurately declare which functions have backend or autosave effects; the runtime cannot infer side effects from a function name. Backend authorization and validation remain the application's responsibility. Multi-step plans can partially complete; there is no automatic rollback or universal preview of arbitrary function effects.
 

@@ -1,0 +1,14 @@
+{
+  "name": "@capability-runtime/desk-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "corepack pnpm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@capability-runtime/core": "workspace:*"
+  }
+}
