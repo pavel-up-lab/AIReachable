@@ -24,8 +24,9 @@ Vite proxies same-origin `/api/llm/v1/...` requests to the local LLM server **on
 
 - `packages/core`: framework-independent capability registry, validation, execution, confirmation gate and structured progress/failure results.
 - `packages/provider-openai-compatible`: real HTTP planner for a compatible Chat Completions endpoint. Its JSON output is untrusted; core validates it before invoking any function.
+- `packages/vue`: [headless Vue composable](packages/vue/README.md) exposing reactive plan status, confirmation controls and cleanup. Application-owned functions still update Vue state.
 - `apps/playground`: Vue application with two screens and four registered capabilities. Navigation and local edits run immediately by explicit developer opt-out; simulated submit pauses for confirmation.
 
 Unknown effects require confirmation by default. An application must accurately declare which functions have backend or autosave effects; the runtime cannot infer side effects from a function name. Backend authorization and validation remain the application's responsibility. Multi-step plans can partially complete; there is no automatic rollback or universal preview of arbitrary function effects.
 
-**Not yet included:** a general Vue adapter/composable, production backend connector, persistence, retry/idempotency guarantees, and publishing-ready package names. Never expose the development proxy as a public production endpoint.
+**Not yet included:** a production backend connector, persistence, retry/idempotency guarantees, and publishing-ready package names. Never expose the development proxy as a public production endpoint.
