@@ -1,8 +1,21 @@
 {
   "name": "@capability-runtime/vue",
   "version": "0.1.0",
+  "description": "Headless Vue 3 adapter for AIReachable capability runtime",
+  "license": "MIT",
+  "author": "Pavel Poroshin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pavel-up-lab/AIReachable.git",
+    "directory": "packages/vue"
+  },
+  "homepage": "https://github.com/pavel-up-lab/AIReachable/tree/main/packages/vue",
+  "bugs": {
+    "url": "https://github.com/pavel-up-lab/AIReachable/issues"
+  },
+  "keywords": ["ai", "capabilities", "vue", "composable"],
   "type": "module",
-  "files": ["dist", "README.md", "README.ru.md"],
+  "files": ["dist", "README.md", "README.ru.md", "LICENSE"],
   "engines": { "node": ">=22" },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

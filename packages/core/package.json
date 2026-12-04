@@ -1,8 +1,21 @@
 {
   "name": "@capability-runtime/core",
   "version": "0.1.0",
+  "description": "Framework-independent runtime for validated AI-proposed application actions",
+  "license": "MIT",
+  "author": "Pavel Poroshin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pavel-up-lab/AIReachable.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/pavel-up-lab/AIReachable/tree/main/packages/core",
+  "bugs": {
+    "url": "https://github.com/pavel-up-lab/AIReachable/issues"
+  },
+  "keywords": ["ai", "capabilities", "planner", "runtime"],
   "type": "module",
-  "files": ["dist", "README.md", "README.ru.md"],
+  "files": ["dist", "README.md", "README.ru.md", "LICENSE"],
   "engines": { "node": ">=22" },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

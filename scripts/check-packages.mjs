@@ -14,7 +14,7 @@ for (const name of names) {
     'pnpm', '--filter', `@capability-runtime/${name}`, 'pack', '--pack-destination', directory, '--json',
   ], { cwd: root, encoding: 'utf8' }))
   const paths = result.files.map((file) => file.path)
-  for (const required of ['package.json', 'dist/index.js', 'dist/index.d.ts', 'README.md', 'README.ru.md']) {
+  for (const required of ['package.json', 'dist/index.js', 'dist/index.d.ts', 'README.md', 'README.ru.md', 'LICENSE']) {
     if (!paths.includes(required)) throw new Error(`${name}: missing ${required}`)
   }
   if (paths.some((path) => path.startsWith('src/') || path.startsWith('test/'))) {
@@ -44,6 +44,9 @@ for (const name of names) {
   const manifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@capability-runtime', name, 'package.json'), 'utf8'))
   if (manifest.private) throw new Error(`${name}: still private`)
   if (manifest.version !== '0.1.0') throw new Error(`${name}: unexpected version`)
+  if (manifest.license !== 'MIT' || manifest.author !== 'Pavel Poroshin') {
+    throw new Error(`${name}: missing release metadata`)
+  }
 }
 const vueManifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@capability-runtime', 'vue', 'package.json'), 'utf8'))
 if (vueManifest.dependencies['@capability-runtime/core'] !== '^0.1.0') {
