@@ -1,0 +1,14 @@
+{
+  "name": "capability-runtime-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "build": "tsc -p packages/core/tsconfig.build.json",
+    "typecheck": "tsc -p packages/core/tsconfig.json --noEmit",
+    "test": "vitest run packages/core/src"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.15"
+  }
+}
