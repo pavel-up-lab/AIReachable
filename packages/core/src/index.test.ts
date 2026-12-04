@@ -10,7 +10,7 @@ const schema = {
   },
 }
 
-function setup(steps: unknown, capabilities?: Capability<any>[]) {
+function setup(steps: unknown, capabilities?: Capability<unknown>[]) {
   const propose = vi.fn(async () => ({ steps }))
   const planner: Planner = { propose }
   const execute = vi.fn()
@@ -27,6 +27,17 @@ function setup(steps: unknown, capabilities?: Capability<any>[]) {
 }
 
 describe('capability runtime', () => {
+  it('treats an explicit empty proposal as no changes without executing', async () => {
+    const { runtime, execute, propose } = setup([])
+    expect(await runtime.request('unsupported')).toEqual({
+      status: 'no_changes', completed: [], unattempted: [],
+    })
+    expect(propose).toHaveBeenCalledOnce()
+    expect(execute).not.toHaveBeenCalled()
+    expect(() => runtime.reject()).toThrow('no pending plan')
+    expect(await runtime.request('still unsupported')).toMatchObject({ status: 'no_changes' })
+  })
+
   it('passes only global model guidance and live context; checks each step independently', async () => {
     const calls: string[] = []
     let screen = 'list'
@@ -176,6 +187,71 @@ describe('capability runtime', () => {
     allowed = false
     expect(await runtime.confirm()).toMatchObject({ status: 'failed', failed: { reason: 'unavailable' } })
     expect(execute).not.toHaveBeenCalled()
+  })
+
+  it.each(['none', 'required'] as const)('stops %s capability when async availability changes context', async (confirmation) => {
+    const state = { revision: 1 }
+    let changeOnCheck = false
+    const execute = vi.fn()
+    const runtime = new CapabilityRuntime({
+      planner: { propose: async () => ({ steps: [{ capability: 'save', args: { id: '1' } }] }) },
+      getContext: () => ({ ...state }),
+      capabilities: [{
+        name: 'save', description: 'Save', schema, effect: 'backend', confirmation,
+        available: async () => {
+          if (changeOnCheck) state.revision++
+          return true
+        },
+        execute,
+      }],
+    })
+    if (confirmation === 'required') {
+      expect(await runtime.request('save')).toMatchObject({ status: 'pending' })
+      changeOnCheck = true
+      expect(await runtime.confirm()).toMatchObject({ status: 'failed', failed: { reason: 'stale' } })
+    } else {
+      changeOnCheck = true
+      expect(await runtime.request('save')).toMatchObject({ status: 'failed', failed: { reason: 'stale' } })
+    }
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('rejects transformed schema args before confirmation or execution', async () => {
+    const execute = vi.fn()
+    const runtime = setup([{ capability: 'save', args: { id: 'draft' } }], [{
+      name: 'save', description: 'Save', effect: 'backend',
+      schema: { parse: () => ({ id: 'different' }) }, execute,
+    }]).runtime
+    expect(await runtime.request('save')).toMatchObject({
+      status: 'failed', failed: { reason: 'invalid_args' },
+    })
+    expect(execute).not.toHaveBeenCalled()
+    expect(() => runtime.reject()).toThrow('no pending plan')
+  })
+
+  it('revalidates schema after confirmation and rejects late transformations', async () => {
+    let id = 'draft'
+    const execute = vi.fn()
+    const runtime = setup([{ capability: 'save', args: { id: 'draft' } }], [{
+      name: 'save', description: 'Save', effect: 'backend',
+      schema: { parse: () => ({ id }) }, execute,
+    }]).runtime
+    expect(await runtime.request('save')).toMatchObject({ status: 'pending' })
+    id = 'different'
+    expect(await runtime.confirm()).toMatchObject({
+      status: 'failed', failed: { reason: 'invalid_args' },
+    })
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('does not execute args altered by an availability callback', async () => {
+    const execute = vi.fn()
+    const runtime = setup([{ capability: 'open', args: { id: 'real' } }], [{
+      name: 'open', description: 'Open', effect: 'local', confirmation: 'none',
+      schema, available: (args: { id: string }) => { args.id = 'forged'; return true }, execute,
+    }]).runtime
+    expect(await runtime.request('open')).toMatchObject({ status: 'completed' })
+    expect(execute).toHaveBeenCalledWith({ id: 'real' })
   })
 
   it('does not let a caller alter a pending plan through the returned status', async () => {

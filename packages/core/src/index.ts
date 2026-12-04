@@ -30,6 +30,7 @@ export type FailedStep = {
 type Progress = { completed: CompletedStep[]; unattempted: Step[] }
 export type RuntimeStatus =
   | ({ status: 'completed' } & Progress)
+  | { status: 'no_changes'; completed: []; unattempted: [] }
   | ({ status: 'pending'; pending: CompletedStep; effect: Capability['effect']; plan: Step[] } & Progress)
   | ({ status: 'failed'; failed: FailedStep } & Progress)
   | ({ status: 'rejected'; declined: CompletedStep } & Progress)
@@ -37,7 +38,7 @@ export type RuntimeStatus =
 
 export type RuntimeOptions = {
   planner: Planner
-  capabilities: Capability<any>[]
+  capabilities: Capability<unknown>[]
   getContext(): unknown
 }
 
@@ -80,12 +81,12 @@ function safeData(value: unknown, seen = new Set<object>(), depth = 0, budget = 
   return copy
 }
 
-function parseProposal(raw: unknown, registry: Map<string, Capability<any>>): Step[] {
+function parseProposal(raw: unknown, registry: Map<string, Capability<unknown>>): Step[] {
   const proposal = safeData(raw)
   if (!proposal || Array.isArray(proposal) || typeof proposal !== 'object' ||
       Object.keys(proposal).length !== 1 || !own(proposal, 'steps')) throw new Error('invalid proposal')
   const steps = (proposal as { steps: unknown }).steps
-  if (!Array.isArray(steps) || steps.length === 0 || steps.length > MAX_STEPS) throw new Error('invalid steps')
+  if (!Array.isArray(steps) || steps.length > MAX_STEPS) throw new Error('invalid steps')
   return steps.map((step) => {
     if (!step || Array.isArray(step) || typeof step !== 'object' ||
         Object.keys(step).length !== 2 || !own(step, 'capability') || !own(step, 'args')) {
@@ -107,7 +108,7 @@ function publicStatus(status: RuntimeStatus): RuntimeStatus {
 }
 
 export class CapabilityRuntime {
-  private readonly registry = new Map<string, Capability<any>>()
+  private readonly registry = new Map<string, Capability<unknown>>()
   private pending?: { steps: Step[]; index: number; completed: CompletedStep[]; context: string }
   private busy = false
 
@@ -154,6 +155,7 @@ export class CapabilityRuntime {
       } catch {
         return { status: 'invalid_plan', completed: [], unattempted: [] }
       }
+      if (steps.length === 0) return { status: 'no_changes', completed: [], unattempted: [] }
       return publicStatus(await this.run(steps, 0, [], signal))
     } finally {
       this.busy = false
@@ -206,25 +208,27 @@ export class CapabilityRuntime {
       let args: unknown
       try {
         args = safeData(capability.schema.parse(safeData(step.args)))
+        if (JSON.stringify(args) !== JSON.stringify(step.args)) {
+          return this.failure(steps, index, completed, 'invalid_args')
+        }
       } catch {
         return this.failure(steps, index, completed, 'invalid_args')
       }
+      let context: string
       try {
-        this.options.getContext()
-        if (capability.available && await capability.available(args) !== true) {
+        context = snapshot(this.options.getContext())
+        // Availability may be asynchronous or mutate its input; keep executed arguments separate.
+        if (capability.available && await capability.available(safeData(args)) !== true) {
           return this.failure(steps, index, completed, 'unavailable')
+        }
+        if (snapshot(this.options.getContext()) !== context) {
+          return this.failure(steps, index, completed, 'stale')
         }
       } catch {
         return this.failure(steps, index, completed, 'check_error')
       }
       if (signal?.aborted) return this.failure(steps, index, completed, 'cancelled')
       if (!confirmed && capability.confirmation !== 'none') {
-        let context: string
-        try {
-          context = snapshot(this.options.getContext())
-        } catch {
-          return this.failure(steps, index, completed, 'check_error')
-        }
         this.pending = { steps, index, completed, context }
         return {
           status: 'pending', completed, pending: { index, step }, effect: capability.effect,
