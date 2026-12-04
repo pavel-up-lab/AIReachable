@@ -2,7 +2,7 @@
 
 [English](first-scenario.md) · [Русский](first-scenario.ru.md)
 
-This is a concrete *synthetic* first user journey and **target/testable design**, not a claim that the current library or demo implements every step. In particular, the current library/demo does **not** generate a generic diff or persist changes to a real backend; the playground POSTs fictional data to JSONPlaceholder, which only simulates a response. The scope is any UI that a developer describes through registered functions and descriptions, not form automation. The example happens to include a project-details form and a list, but the library's unit of action is a developer-exposed capability, not a DOM element, route, or form field. No real project, backend, or domain data is assumed here.
+This is a concrete *synthetic* first user journey and **target/testable design**, not a claim that the current library or demo implements every step. In particular, the current library/demo does **not** generate a generic diff or persist changes to a real backend; the playground keeps fictional project records in browser memory only. The scope is any UI that a developer describes through registered functions and descriptions, not form automation. The example happens to include a project-details form and a list, but the library's unit of action is a developer-exposed capability, not a DOM element, route, or form field. No real project, backend, or domain data is assumed here.
 
 ## Host application and request
 

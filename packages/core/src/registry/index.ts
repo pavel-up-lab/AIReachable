@@ -10,14 +10,34 @@ export function createRegistry(capabilities: Capability<unknown>[]) {
   const registry = new Map<string, Capability<unknown>>()
   const guidance: PlanRequest['capabilities'] = []
   for (const capability of capabilities) {
-    if (!/^[a-zA-Z][a-zA-Z0-9._-]{0,127}$/.test(capability.name) ||
-        capability.name.split('.').some((part) => forbidden.has(part)) ||
-        registry.has(capability.name) ||
-        typeof capability.description !== 'string' || !capability.description.trim() ||
-        !['local', 'backend', 'unknown'].includes(capability.effect) ||
-        (capability.authorize !== undefined && typeof capability.authorize !== 'function') ||
-        (capability.confirmation !== undefined && !['required', 'none'].includes(capability.confirmation))) {
-      throw new Error('invalid capability declaration')
+    if (typeof capability.name !== 'string' ||
+        !/^[a-zA-Z][a-zA-Z0-9._-]{0,127}$/.test(capability.name) ||
+        capability.name.split('.').some((part) => forbidden.has(part))) {
+      throw new Error('invalid capability declaration: name must be a safe identifier (1–128 characters)')
+    }
+    if (registry.has(capability.name)) {
+      throw new Error(`invalid capability declaration: duplicate name "${capability.name}"`)
+    }
+    if (typeof capability.description !== 'string' || !capability.description.trim()) {
+      throw new Error('invalid capability declaration: description must be nonempty')
+    }
+    if (!['local', 'backend', 'unknown'].includes(capability.effect)) {
+      throw new Error('invalid capability declaration: effect must be local, backend or unknown')
+    }
+    if (!capability.schema || typeof capability.schema.parse !== 'function') {
+      throw new Error('invalid capability declaration: schema.parse must be a function')
+    }
+    if (typeof capability.execute !== 'function') {
+      throw new Error('invalid capability declaration: execute must be a function')
+    }
+    if (capability.available !== undefined && typeof capability.available !== 'function') {
+      throw new Error('invalid capability declaration: available must be a function')
+    }
+    if (capability.authorize !== undefined && typeof capability.authorize !== 'function') {
+      throw new Error('invalid capability declaration: authorize must be a function')
+    }
+    if (capability.confirmation !== undefined && !['required', 'none'].includes(capability.confirmation)) {
+      throw new Error('invalid capability declaration: confirmation must be required or none')
     }
     guidance.push({
       name: capability.name, description: capability.description,

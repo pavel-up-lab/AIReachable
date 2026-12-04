@@ -1,114 +1,118 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope, watchEffect } from 'vue'
-import { useCapabilityRuntime } from '@aireachable/vue'
-import { capabilities, createDemoOptions, createDemoRuntime } from '../index'
-import { resetDemo, state } from '../../../entities/project'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { capabilities, createDemoRuntime } from '../index'
+import {
+  createProject, deleteProject, getDemoContext, resetDemo, state, table,
+  updateProject, visibleProjects,
+} from '../../../entities/project'
 
 beforeEach(resetDemo)
-afterEach(() => vi.restoreAllMocks())
 
-function mockPost() {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ id: 101 }), {
-    status: 201, headers: { 'Content-Type': 'application/json' },
-  }))
+const fields = {
+  name: 'Release center',
+  summary: 'Coordinate the product launch.',
+  owner: 'Morgan',
+  status: 'Planning' as const,
+  dueDate: '2027-01-15',
 }
 
-describe('host capabilities', () => {
-  it('registers both-screen capabilities and updates nested reactive state', async () => {
-    expect(capabilities.map((item) => item.name)).toEqual([
-      'project.navigate', 'project.change_detail', 'project.add_task', 'project.submit_mock_api',
-    ])
-    const navigate = capabilities[0]!
-    const edit = capabilities[1]!
-    const add = capabilities[2]!
-    await navigate.execute(navigate.schema.parse({ projectId: 'atlas' }))
-    await edit.execute(edit.schema.parse({ projectId: 'atlas', field: 'status', value: 'Done' }))
-    await add.execute(add.schema.parse({ projectId: 'atlas', title: 'Release notes' }))
-    expect(state.selectedId).toBe('atlas')
-    expect(state.projects[0]?.details.status).toBe('Done')
-    expect(state.projects[0]?.tasks.at(-1)?.title).toBe('Release notes')
-    expect(state.projects[0]?.acknowledgedRequests).toBe(0)
-    expect(() => edit.schema.parse({ projectId: 'atlas', field: 'status', value: 'Bad' })).toThrow()
-    expect(() => add.schema.parse({ projectId: 'atlas', title: 'ok', extra: 1 })).toThrow()
+describe('front-end project workspace', () => {
+  it('creates, edits and deletes local records without any backend', () => {
+    const created = createProject(fields)
+    expect(state.projects).toHaveLength(4)
+    updateProject(created.id, { ...fields, status: 'Done', name: 'Released' })
+    expect(state.projects.find(({ id }) => id === created.id)).toMatchObject({
+      name: 'Released', status: 'Done',
+    })
+    state.selectedId = created.id
+    deleteProject(created.id)
+    expect(state.projects).toHaveLength(3)
+    expect(state.selectedId).toBeNull()
+    expect(() => createProject({ ...fields, dueDate: '2027-02-31' })).toThrow()
+    resetDemo()
+    expect(state.projects).toHaveLength(3)
   })
 
-  it('requires confirmation before a real HTTP POST to the mock API', async () => {
-    const fetchMock = mockPost()
-    // The test supplies a model proposal without contacting the real endpoint.
+  it('registers local CRUD capabilities with strict argument validation', () => {
+    expect(capabilities.map(({ name }) => name)).toEqual([
+      'project.navigate', 'project.search', 'project.filter', 'project.show_list',
+      'project.create', 'project.edit', 'project.delete', 'project.add_task',
+    ])
+    expect(capabilities.every(({ effect }) => effect === 'local')).toBe(true)
+    const create = capabilities.find(({ name }) => name === 'project.create')!
+    expect(() => create.schema.parse({ ...fields, unexpected: true })).toThrow()
+    expect(() => create.schema.parse({ ...fields, name: '' })).toThrow()
+  })
+
+  it('lets the assistant create and edit records only after confirmation', async () => {
+    const runtime = createDemoRuntime({ propose: async () => ({ steps: [
+      { capability: 'project.create', args: fields },
+    ] }) })
+    expect((await runtime.request('Create a release center')).status).toBe('pending')
+    expect(state.projects).toHaveLength(3)
+    expect((await runtime.confirm()).status).toBe('completed')
+    expect(state.projects).toHaveLength(4)
+    const id = state.projects.at(-1)!.id
+    const editing = createDemoRuntime({ propose: async () => ({ steps: [
+      { capability: 'project.edit', args: { ...fields, projectId: id, status: 'Done' } },
+    ] }) })
+    expect((await editing.request('Mark it done')).status).toBe('pending')
+    expect(state.projects.at(-1)?.status).toBe('Planning')
+    expect((await editing.confirm()).status).toBe('completed')
+    expect(state.projects.at(-1)?.status).toBe('Done')
+  })
+
+  it('rejects deletion without removing a record', async () => {
+    const runtime = createDemoRuntime({ propose: async () => ({ steps: [
+      { capability: 'project.delete', args: { projectId: 'atlas' } },
+    ] }) })
+    expect((await runtime.request('Delete Atlas')).status).toBe('pending')
+    expect(runtime.reject().status).toBe('rejected')
+    expect(state.projects.some(({ id }) => id === 'atlas')).toBe(true)
+    expect((await runtime.request('Delete Atlas')).status).toBe('pending')
+    expect((await runtime.confirm()).status).toBe('completed')
+    expect(state.projects.some(({ id }) => id === 'atlas')).toBe(false)
+  })
+
+  it('runs safe navigation and task addition without confirmation', async () => {
     const runtime = createDemoRuntime({ propose: async () => ({ steps: [
       { capability: 'project.navigate', args: { projectId: 'harbor' } },
-      { capability: 'project.submit_mock_api', args: { projectId: 'harbor' } },
+      { capability: 'project.add_task', args: { projectId: 'harbor', title: 'Review docs' } },
     ] }) })
-    const pending = await runtime.request('Submit Harbor to mock API')
-    expect(pending.status).toBe('pending')
+    expect((await runtime.request('Open Harbor and add a task')).status).toBe('completed')
     expect(state.selectedId).toBe('harbor')
-    expect(fetchMock).not.toHaveBeenCalled()
-    expect(runtime.reject().status).toBe('rejected')
-    expect(fetchMock).not.toHaveBeenCalled()
-    const next = await runtime.request('Submit Harbor to mock API')
-    expect(next.status).toBe('pending')
-    expect((await runtime.confirm()).status).toBe('completed')
-    expect(fetchMock).toHaveBeenCalledOnce()
-    const [url, init] = fetchMock.mock.calls[0]!
-    expect(url).toBe('https://jsonplaceholder.typicode.com/posts')
-    expect(init?.method).toBe('POST')
-    expect(JSON.parse(init?.body as string)).toMatchObject({ title: 'Harbor migration', userId: 1 })
-    expect(state.projects[1]?.acknowledgedRequests).toBe(1)
-    expect(state.lastResponse).toContain('nothing was saved remotely')
+    expect(state.projects.find(({ id }) => id === 'harbor')?.tasks.at(-1)?.title).toBe('Review docs')
   })
 
-  it('drives reactive navigation, editing, and mock HTTP confirmation through the Vue adapter', async () => {
-    const fetchMock = mockPost()
-    const scope = effectScope()
-    const adapter = scope.run(() => useCapabilityRuntime(createDemoOptions({
-      propose: async () => ({ steps: [
-        { capability: 'project.navigate', args: { projectId: 'atlas' } },
-        { capability: 'project.change_detail', args: { projectId: 'atlas', field: 'status', value: 'Done' } },
-        { capability: 'project.add_task', args: { projectId: 'atlas', title: 'Publish release notes' } },
-        { capability: 'project.submit_mock_api', args: { projectId: 'atlas' } },
-      ] }),
-    })))!
-    const observed: string[] = []
-    scope.run(() => watchEffect(() => {
-      observed.push(`${state.selectedId ?? 'list'}:${state.projects[0]?.details.status}:${adapter.status.value?.status ?? 'empty'}`)
-    }, { flush: 'sync' }))
-
-    try {
-      expect(adapter.status.value).toBeNull()
-      expect((await adapter.request('Publish Atlas')).status).toBe('pending')
-      expect(adapter.busy.value).toBe(false)
-      expect(adapter.error.value).toBeNull()
-      expect(state.projects[0]?.tasks.at(-1)?.title).toBe('Publish release notes')
-      expect(fetchMock).not.toHaveBeenCalled()
-      expect(observed).toContain('atlas:Done:pending')
-
-      expect((await adapter.confirm()).status).toBe('completed')
-      expect(adapter.status.value?.status).toBe('completed')
-      expect(fetchMock).toHaveBeenCalledOnce()
-      expect(JSON.parse((fetchMock.mock.calls[0]![1]?.body as string)).body).toContain('Publish release notes')
-      expect(state.projects[0]?.acknowledgedRequests).toBe(1)
-      expect(observed).toContain('atlas:Done:completed')
-    } finally {
-      scope.stop()
-    }
-  })
-
-  it('stops and reports uncertain outcome if the mock API request fails', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'))
+  it('lets the model search and filter the same table as the UI, then return from details', async () => {
     const runtime = createDemoRuntime({ propose: async () => ({ steps: [
       { capability: 'project.navigate', args: { projectId: 'atlas' } },
-      { capability: 'project.submit_mock_api', args: { projectId: 'atlas' } },
+      { capability: 'project.search', args: { query: 'Leo' } },
+      { capability: 'project.filter', args: { status: 'Planning' } },
+      { capability: 'project.navigate', args: { projectId: 'harbor' } },
+      { capability: 'project.show_list', args: {} },
     ] }) })
-    expect((await runtime.request('Submit Atlas')).status).toBe('pending')
-    const result = await runtime.confirm()
-    expect(result.status).toBe('failed')
-    if (result.status === 'failed') {
-      expect(result.completed).toHaveLength(1)
-      expect(result.failed.reason).toBe('execution_error')
-      expect(result.failed.outcomeUnknown).toBe(true)
+    expect((await runtime.request('Find Leo’s planning projects, open Harbor and go back')).status).toBe('completed')
+    expect(state.selectedId).toBeNull()
+    expect(table).toMatchObject({ query: 'Leo', filter: 'Planning' })
+    expect(visibleProjects().map(({ id }) => id)).toEqual(['harbor'])
+    expect(getDemoContext()).toMatchObject({
+      screen: 'list',
+      table: { query: 'Leo', filter: 'Planning', visibleProjectIds: ['harbor'] },
+    })
+  })
+
+  it('rejects invalid table controls and keeps the view unchanged', async () => {
+    for (const step of [
+      { capability: 'project.filter', args: { status: 'Archived' } },
+      { capability: 'project.search', args: { query: 'x'.repeat(121) } },
+      { capability: 'project.show_list', args: { unexpected: true } },
+    ]) {
+      state.selectedId = 'atlas'
+      const runtime = createDemoRuntime({ propose: async () => ({ steps: [step] }) })
+      const result = await runtime.request('Change the table')
+      expect(result.status).toBe('failed')
+      expect(state.selectedId).toBe('atlas')
+      expect(table).toMatchObject({ query: '', filter: 'All' })
     }
-    expect(fetchMock).toHaveBeenCalledOnce()
-    expect(state.projects[0]?.acknowledgedRequests).toBe(0)
-    expect(state.lastResponse).toBe('')
   })
 })

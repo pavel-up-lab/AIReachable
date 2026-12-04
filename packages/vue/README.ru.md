@@ -39,7 +39,7 @@ const result = await assistant.request('Добавь один')
 // Vue отобразит state.count, result.status — результат ядра.
 ```
 
-В настоящем компоненте вызывайте `useCapabilityRuntime()` внутри `setup`, а `request()` — в обработчике действия пользователя. Для записи на backend не указывайте `confirmation: 'none'`; при `pending` показывайте подтверждение и вызывайте `assistant.confirm()` только после согласия, иначе — `assistant.reject()`. Не подтверждайте серверные изменения автоматически. Настройка модели и ключи принадлежат приложению.
+В настоящем компоненте вызывайте `useCapabilityRuntime()` внутри `setup`, а `request()` — в обработчике действия пользователя. Для записи на backend не указывайте `confirmation: 'none'`; если `assistant.pending.value` не равен `null`, показывайте подтверждение и вызывайте `assistant.confirm()` только после согласия, иначе — `assistant.reject()`. Не подтверждайте серверные изменения автоматически. Настройка модели и ключи принадлежат приложению. Помощник `pending` пока **не выпущен**; в версии `0.1.0` проверяйте `status`.
 
 ## Публичный API и жизненный цикл
 
@@ -48,6 +48,7 @@ const result = await assistant.request('Добавь один')
 | Поле/метод | Контракт |
 | --- | --- |
 | `status` | Неглубокий readonly ref: сначала `null`, затем последний `RuntimeStatus` (включая `pending` и `failed`). |
+| `pending` | Вычисляемый readonly ref с ожидающим подтверждения статусом либо `null`. Покажите `pending.step` и `effect`; подтверждайте/отклоняйте только по действию пользователя. |
 | `busy` | Неглубокий readonly boolean ref активного `request`/`confirm`. |
 | `error` | Неглубокий readonly ref с **выброшенной** ошибкой или `null`. Статусы ядра, например `failed`, находятся в `status`, не в `error`. |
 | `request(instruction)` | `Promise<RuntimeStatus>`; нельзя начинать при текущей операции или ожидающем плане. |

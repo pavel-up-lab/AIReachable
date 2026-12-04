@@ -4,11 +4,11 @@
 
 Framework-independent AIReachable runtime. Your application registers functions and supplies a `Planner`; the core validates the proposed JSON plan and calls only those functions. No model transport, DOM handling, router or backend is included.
 
-> **Not published.** The publisher owns the `@aireachable` organization. This README is included in the release-candidate archive; the repository's `docs/guide.md` has a step-by-step walkthrough (not bundled). The reference below stands alone in a package.
+> Version `0.1.0` is published. The authoring and status helpers documented below are **unreleased local changes**; they require a future version of `@aireachable/core`. The repository's `docs/guide.md` has a step-by-step walkthrough (not bundled).
 
 ## Public exports
 
-From `@aireachable/core`: `CapabilityRuntime` and the TypeScript types `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `Step`, `CompletedStep`, `FailedStep`. Internal subpaths are **not** public exports.
+From `@aireachable/core`: `CapabilityRuntime`; optional helpers `defineCapability`, `defineArguments`, `createCapabilityBuilder`, `isPending`, `isFailure`, `progress`, `summarizePlan`; and types `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `RuntimeEvent`, `PlanSummary`, `Step`, `CompletedStep`, `FailedStep`. Internal subpaths are **not** public exports.
 
 ```ts
 import { CapabilityRuntime } from '@aireachable/core'
@@ -51,6 +51,84 @@ const runtime = new CapabilityRuntime({
 const result = await runtime.request('Add two')
 console.log(result.status, count) // completed 2
 ```
+
+### Optional shorter authoring
+
+The object contract above remains available. For simple arguments, put
+`args` directly into `defineCapability`; the callback types are inferred:
+
+```ts
+import { createCapabilityBuilder, defineCapability } from '@aireachable/core'
+
+const conciseAdd = defineCapability({
+  name: 'counter.add',
+  description: 'Add a positive integer to the counter',
+  args: { amount: { type: 'integer', minimum: 1 } },
+  effect: 'local',
+  execute: ({ amount }) => { count += amount },
+  confirmation: 'none',
+  available: ({ amount }) => Number.isSafeInteger(count + amount),
+})
+
+const runtime = createCapabilityBuilder(planner)
+  .add(conciseAdd)
+  .build(() => ({ count }))
+
+await runtime.request('Add two')
+```
+
+Inline `args` generates strict runtime validation and matching planner
+parameters from a single shape: required strings, booleans, safe integers,
+nested objects and homogeneous arrays. Optional bounds: `minLength`,
+`minimum`/`maximum`, `minItems`/`maxItems`. Extra keys and coercion are
+rejected at every depth. The generated guidance is an immutable snapshot:
+changing the original shape after definition cannot change validation, and
+the returned `parameters` cannot be edited to diverge from it:
+
+```ts
+const updateNote = defineCapability({
+  name: 'note.update',
+  description: 'Update the note',
+  args: {
+    note: { type: 'object', properties: {
+      id: { type: 'string', minLength: 1 },
+      tags: { type: 'array', items: { type: 'string' }, maxItems: 5 },
+    } },
+  },
+  effect: 'backend', // Confirmation remains required by default.
+  execute: saveNote,  // saveNote({ note }: { note: { id: string; tags: string[] } })
+})
+```
+
+For reusable shapes use `defineArguments(shape)` with the positional form;
+for unsupported constraints or types, use a handwritten `schema` and explicit
+`parameters` instead. The old object form
+`defineCapability({ name, description, schema, effect, execute, ... })` and
+the positional form remain supported. `defineCapability` infers callback
+arguments from `args` or `schema.parse` in TypeScript;
+`createCapabilityBuilder` collects functions and calls the usual
+`CapabilityRuntime` constructor on `build`. The helpers do **not** infer
+permissions, disable confirmation or call the model.
+For backend effects, omit `confirmation: 'none'` to keep the default gate.
+
+`isPending(result)` and `isFailure(result)` narrow result variants in TypeScript;
+`progress(result)` returns `{ completed, unattempted }` for partial-result UIs.
+`summarizePlan(result)` groups completed action names, the current step
+(`pending`, `failed` with its reason and `outcomeUnknown`, or `rejected`), and
+not-yet-started action names. It omits model arguments; the app supplies
+user-facing labels and handles uncertain external outcomes explicitly.
+For metadata-only diagnostics, pass `onEvent(event)` to `CapabilityRuntime`
+or as the second argument to builder `.build(getContext, { onEvent })`.
+Events include stages, capability names, step indexes and result counts, **not**
+instructions, arguments, context, exceptions or credentials. Listener errors
+are ignored so diagnostics cannot interrupt execution.
+
+Invalid declarations fail at registration with the offending field, for
+example `args.note.properties.tags.maxItems`, `schema.parse` or a duplicate
+capability name. Optional properties, unions, transforms and mixed-type arrays
+are not supported in inline `args`: use a custom `schema.parse` and
+`parameters` for those cases. Responses from the untrusted model still yield
+generic `invalid_plan`/`invalid_args` statuses without exposing raw input.
 
 The planner above is deterministic; supply any object satisfying `Planner` for a model. `getContext()` must return fresh, plain JSON-safe data, not a Vue proxy or secrets. Registration is global to the runtime instance; an unavailable action can still appear in the model's catalog.
 

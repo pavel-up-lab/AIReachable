@@ -41,4 +41,11 @@ export type RuntimeOptions = {
   planner: Planner
   capabilities: Capability<unknown>[]
   getContext(): unknown
+  /** Metadata only; callbacks must not receive instructions, arguments or context. */
+  onEvent?(event: RuntimeEvent): void
 }
+
+export type RuntimeEvent =
+  | { type: 'planning_start' | 'planning_end'; capabilityCount: number }
+  | { type: 'step_check' | 'step_execute' | 'confirmation_required'; index: number; capability: string }
+  | { type: 'result'; status: RuntimeStatus['status']; completedCount: number }

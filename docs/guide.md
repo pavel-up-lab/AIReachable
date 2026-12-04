@@ -63,6 +63,10 @@ const result = await runtime.request('Add two')
 console.log(result.status, count) // completed 2
 ```
 
+Prefer a fluent form? The optional `defineCapability` and
+`createCapabilityBuilder` helpers in the [core reference](../packages/core/README.md)
+assemble these same inputs without weakening validation or confirmation.
+
 The executable counter is [`examples/counter`](../examples/counter/README.md); to run its offline mode from the repo root, use `corepack pnpm install --frozen-lockfile`, `corepack pnpm build`, then `corepack pnpm --filter @aireachable/example-counter start`.
 
 For a real model, replace `planner` with an application-configured provider:

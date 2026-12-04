@@ -1,7 +1,7 @@
-import { CapabilityRuntime } from '@aireachable/core'
+import { CapabilityRuntime, isPending } from '@aireachable/core'
 import type { RuntimeOptions, RuntimeStatus } from '@aireachable/core'
-import { getCurrentScope, onScopeDispose, shallowReadonly, shallowRef } from 'vue'
-import type { ShallowRef } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, shallowReadonly, shallowRef } from 'vue'
+import type { ComputedRef, ShallowRef } from 'vue'
 
 /** Invalid action timing or use after the owning scope has been disposed. */
 export class CapabilityRuntimeUsageError extends Error {
@@ -13,6 +13,8 @@ export class CapabilityRuntimeUsageError extends Error {
 
 export type CapabilityRuntimeComposable = {
   status: Readonly<ShallowRef<RuntimeStatus | null>>
+  /** Current confirmation request; null unless status is pending. */
+  pending: ComputedRef<Extract<RuntimeStatus, { status: 'pending' }> | null>
   busy: Readonly<ShallowRef<boolean>>
   error: Readonly<ShallowRef<Error | null>>
   request(instruction: string): Promise<RuntimeStatus>
@@ -29,6 +31,7 @@ export type CapabilityRuntimeComposable = {
 export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntimeComposable {
   const runtime = new CapabilityRuntime(options)
   const status = shallowRef<RuntimeStatus | null>(null)
+  const pending = computed(() => status.value && isPending(status.value) ? status.value : null)
   const busy = shallowRef(false)
   const error = shallowRef<Error | null>(null)
   let disposed = false
@@ -75,6 +78,7 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
 
   return {
     status: shallowReadonly(status),
+    pending,
     busy: shallowReadonly(busy),
     error: shallowReadonly(error),
     async request(instruction) {

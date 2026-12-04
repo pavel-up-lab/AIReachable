@@ -39,7 +39,7 @@ const result = await assistant.request('Add one')
 // Vue renders state.count; result.status is the core outcome.
 ```
 
-In real components call `useCapabilityRuntime()` inside `setup`, then invoke `request()` from a user event handler. For backend writes, omit `confirmation: 'none'` and render a confirmation UI for `pending`; call `assistant.confirm()` only on approval, otherwise `assistant.reject()`. Never auto-confirm a backend effect. Model configuration and credentials are owned by the application, not this adapter.
+In real components call `useCapabilityRuntime()` inside `setup`, then invoke `request()` from a user event handler. For backend writes, omit `confirmation: 'none'` and render a confirmation UI when `assistant.pending.value` is not null; call `assistant.confirm()` only on approval, otherwise `assistant.reject()`. Never auto-confirm a backend effect. Model configuration and credentials are owned by the application, not this adapter. The `pending` helper is an **unreleased** addition; `0.1.0` users can inspect `status`.
 
 ## Public exports and lifecycle
 
@@ -48,6 +48,7 @@ In real components call `useCapabilityRuntime()` inside `setup`, then invoke `re
 | Member | Contract |
 | --- | --- |
 | `status` | Readonly shallow ref, initially `null`; then the latest `RuntimeStatus` (including `pending` and `failed`). |
+| `pending` | Readonly computed ref containing the pending confirmation status or `null`. Render its `pending.step` and `effect`, then confirm or reject on a user action; never auto-confirm. |
 | `busy` | Readonly shallow boolean ref for an active `request` or `confirm`. |
 | `error` | Readonly shallow ref holding a **thrown** `Error` or `null`. Core outcomes such as `failed` are in `status`, not `error`. |
 | `request(instruction)` | `Promise<RuntimeStatus>`; cannot start while another call is active or a plan waits for confirmation. |

@@ -4,6 +4,12 @@
 
 The smallest runnable integration of `@aireachable/core`. A plain TypeScript counter has two launch modes: a real local model or a deterministic offline planner. No Vue or application server.
 
+[`src/index.ts`](src/index.ts) puts a strict integer field directly in
+`defineCapability({ args: { ... } })` for validation and planner guidance, plus
+`createCapabilityBuilder` helpers. They preserve the usual `CapabilityRuntime`
+validation; `schema.parse` still checks model arguments, and this local action
+explicitly opts out of confirmation.
+
 **Real model:** start an OpenAI-compatible server with `qwen3.8-flash-next-q2_0` at `http://127.0.0.1:8080/v1`, then from the repository root run:
 
 ```sh

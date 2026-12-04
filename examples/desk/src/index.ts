@@ -1,9 +1,9 @@
-import { CapabilityRuntime } from '@aireachable/core'
-import type { Capability, Planner } from '@aireachable/core'
+import { createCapabilityBuilder, defineCapability } from '@aireachable/core'
+import type { CapabilityRuntime, Planner } from '@aireachable/core'
 
 // Separate from the Vue playground: no UI, LLM, server, or external API.
 // The host owns the data, permissions, and persistence functions.
-export type Note = { id: string; title: string; archived: boolean }
+export type Note = { id: string; title: string; archived: boolean; checklist: string[] }
 export type Desk = {
   notes: Note[]
   currentId: string | null
@@ -13,7 +13,7 @@ export type Desk = {
 
 export function createDesk(planner: Planner): { desk: Desk; runtime: CapabilityRuntime } {
   const desk: Desk = {
-    notes: [{ id: 'n1', title: 'Release notes', archived: false }],
+    notes: [{ id: 'n1', title: 'Release notes', archived: false, checklist: [] }],
     currentId: null,
     canArchive: true,
     archivedIds: [],
@@ -23,58 +23,90 @@ export function createDesk(planner: Planner): { desk: Desk; runtime: CapabilityR
     return desk.notes.find((item) => item.id === id)
   }
 
-  // Exact argument schemas: no model-supplied extra properties or coercions.
-  const idSchema = {
-    parse(input: unknown): { id: string } {
-      if (!input || typeof input !== 'object' || Array.isArray(input) ||
-          Object.keys(input).length !== 1 || !Object.hasOwn(input, 'id') ||
-          typeof (input as { id: unknown }).id !== 'string') {
-        throw new Error('Expected an id')
-      }
-      return { id: (input as { id: string }).id }
-    },
+  function openNote({ id }: { id: string }) {
+    desk.currentId = id
   }
 
-  const open: Capability<{ id: string }> = {
+  function canOpen({ id }: { id: string }) {
+    return Boolean(note(id) && !note(id)?.archived)
+  }
+
+  function setChecklist({ note: target, items }: { note: { id: string }; items: { title: string }[] }) {
+    const current = note(target.id)
+    if (!current) throw new Error('Note disappeared')
+    current.checklist = items.map(({ title }) => title)
+  }
+
+  function canSetChecklist({ note: target }: { note: { id: string } }) {
+    return desk.currentId === target.id && Boolean(note(target.id) && !note(target.id)?.archived)
+  }
+
+  function archiveNote({ id }: { id: string }) {
+    const current = note(id)
+    if (!current) throw new Error('Note disappeared')
+    // In an actual app, its backend must ALSO enforce authorization.
+    current.archived = true
+    desk.archivedIds.push(id)
+    desk.currentId = null
+  }
+
+  function canArchive({ id }: { id: string }) {
+    return desk.currentId === id && Boolean(note(id) && !note(id)?.archived)
+  }
+
+  function mayArchive() {
+    return desk.canArchive // Also checked again after confirmation.
+  }
+
+  function getContext() {
+    return {
+      currentId: desk.currentId,
+      notes: desk.notes.map(({ id, title, archived, checklist }) =>
+        ({ id, title, archived, checklist: [...checklist] })),
+      // Permission is intentionally NOT in model context. authorize() reads it live.
+    }
+  }
+
+  const open = defineCapability({
     name: 'note.open',
     description: 'Open a note from the list by id',
-    parameters: { type: 'object', additionalProperties: false, required: ['id'],
-      properties: { id: { type: 'string' } } },
-    schema: idSchema,
+    args: { id: { type: 'string' } },
     effect: 'local',
+    execute: openNote,
     confirmation: 'none',
-    available: ({ id }) => Boolean(note(id) && !note(id)?.archived),
-    execute: ({ id }) => { desk.currentId = id },
-  }
+    available: canOpen,
+  })
 
-  const archive: Capability<{ id: string }> = {
+  const checklist = defineCapability({
+    name: 'note.setChecklist',
+    description: 'Replace the checklist of the opened note with named items',
+    args: {
+      note: { type: 'object', properties: { id: { type: 'string', minLength: 1 } } },
+      items: { type: 'array', items: {
+        type: 'object', properties: { title: { type: 'string', minLength: 1 } },
+      }, minItems: 1, maxItems: 5 },
+    },
+    effect: 'local',
+    execute: setChecklist,
+    confirmation: 'none',
+    available: canSetChecklist,
+  })
+
+  const archive = defineCapability({
     name: 'note.archive',
     description: 'Archive an opened note through the host-owned persistence function',
-    parameters: { type: 'object', additionalProperties: false, required: ['id'],
-      properties: { id: { type: 'string' } } },
-    schema: idSchema,
+    args: { id: { type: 'string' } },
     effect: 'backend', // Confirmation is required by default.
-    available: ({ id }) => desk.currentId === id && Boolean(note(id) && !note(id)?.archived),
-    authorize: () => desk.canArchive, // Also checked again after confirmation.
-    execute: ({ id }) => {
-      const current = note(id)
-      if (!current) throw new Error('Note disappeared')
-      // In an actual app, its backend must ALSO enforce authorization.
-      current.archived = true
-      desk.archivedIds.push(id)
-      desk.currentId = null
-    },
-  }
-
-  const runtime = new CapabilityRuntime({
-    planner,
-    capabilities: [open, archive],
-    getContext: () => ({
-      currentId: desk.currentId,
-      notes: desk.notes.map(({ id, title, archived }) => ({ id, title, archived })),
-      // Permission is intentionally NOT in model context. authorize() reads it live.
-    }),
+    execute: archiveNote,
+    available: canArchive,
+    authorize: mayArchive,
   })
+
+  const runtime = createCapabilityBuilder(planner)
+    .add(open)
+    .add(checklist)
+    .add(archive)
+    .build(getContext)
 
   return { desk, runtime }
 }

@@ -1,5 +1,5 @@
-import { CapabilityRuntime } from '@aireachable/core'
-import type { Capability, Planner } from '@aireachable/core'
+import { createCapabilityBuilder, defineCapability } from '@aireachable/core'
+import type { Planner } from '@aireachable/core'
 import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
 
 // One place to choose where planning requests go. This endpoint must already
@@ -22,37 +22,31 @@ export function createModelPlanner(): Planner {
 export function createCounter(planning: Planner = offlinePlanner) {
   const state = { count: 0 }
 
-  const add: Capability<{ amount: number }> = {
-    name: 'counter.add',
-    description: 'Add a positive integer to the counter',
-    parameters: {
-      type: 'object', additionalProperties: false, required: ['amount'],
-      properties: { amount: { type: 'integer', minimum: 1 } },
-    },
-    schema: {
-      parse(input: unknown) {
-        if (!input || typeof input !== 'object' || Array.isArray(input) ||
-            Object.keys(input).length !== 1 || !Object.hasOwn(input, 'amount')) {
-          throw new Error('Expected exactly { amount }')
-        }
-        const amount = (input as { amount: unknown }).amount
-        if (!Number.isSafeInteger(amount) || (amount as number) < 1) {
-          throw new Error('Amount must be a positive safe integer')
-        }
-        return { amount: amount as number }
-      },
-    },
-    effect: 'local',
-    confirmation: 'none', // Explicit opt-out for this purely local action.
-    available: ({ amount }) => Number.isSafeInteger(state.count + amount),
-    execute: ({ amount }) => { state.count += amount },
+  function addToCounter({ amount }: { amount: number }) {
+    state.count += amount
   }
 
-  const runtime = new CapabilityRuntime({
-    planner: planning,
-    capabilities: [add],
-    getContext: () => ({ count: state.count }), // Fresh plain data, not a reactive proxy.
+  function canAdd({ amount }: { amount: number }) {
+    return Number.isSafeInteger(state.count + amount)
+  }
+
+  function getContext() {
+    return { count: state.count } // Fresh plain data, not a reactive proxy.
+  }
+
+  const add = defineCapability({
+    name: 'counter.add',
+    description: 'Add a positive integer to the counter',
+    args: { amount: { type: 'integer', minimum: 1 } },
+    effect: 'local',
+    execute: addToCounter,
+    confirmation: 'none', // Explicit opt-out for this purely local action.
+    available: canAdd,
   })
+
+  const runtime = createCapabilityBuilder(planning)
+    .add(add)
+    .build(getContext)
 
   return { state, runtime }
 }

@@ -63,6 +63,10 @@ const result = await runtime.request('Добавь два')
 console.log(result.status, count) // completed 2
 ```
 
+Нужна более краткая цепочка вызовов? Необязательные `defineCapability` и
+`createCapabilityBuilder` из [справочника ядра](../packages/core/README.ru.md)
+собирают те же входные данные без ослабления проверок или подтверждения.
+
 Готовый пример — [`examples/counter`](../examples/counter/README.ru.md). Для офлайн-режима выполните из корня `corepack pnpm install --frozen-lockfile`, `corepack pnpm build`, затем `corepack pnpm --filter @aireachable/example-counter start`.
 
 Для настоящей модели замените `planner` провайдером с настройками **приложения**:

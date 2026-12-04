@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { summarizePlan } from '@aireachable/core'
 import { createDesk } from '../dist/index.js'
 
 const planner = { propose: async () => ({ steps: [
@@ -40,6 +41,13 @@ test('permission revoked without changing planner context prevents the archive',
   assert.equal(result.failed.reason, 'denied')
   assert.equal(result.failed.outcomeUnknown, false)
   assert.equal(result.completed.length, 1)
+  assert.deepEqual(summarizePlan(result), {
+    status: 'failed',
+    completed: [{ index: 0, capability: 'note.open' }],
+    current: { index: 1, capability: 'note.archive', state: 'failed',
+      reason: 'denied', outcomeUnknown: false },
+    remaining: [],
+  })
   assert.equal(desk.notes[0].archived, false)
   assert.deepEqual(desk.archivedIds, [])
 })
@@ -52,4 +60,30 @@ test('invalid model args never reach host functions', async () => {
   assert.equal(result.status, 'failed')
   assert.equal(result.failed.reason, 'invalid_args')
   assert.equal(desk.currentId, null)
+})
+
+test('nested checklist fields are validated before the host action runs', async () => {
+  const steps = (items) => [
+    { capability: 'note.open', args: { id: 'n1' } },
+    { capability: 'note.setChecklist', args: { note: { id: 'n1' }, items } },
+  ]
+  const valid = createDesk({ propose: async () => ({ steps: steps([
+    { title: 'Review API' }, { title: 'Publish docs' },
+  ]) }) })
+  assert.equal((await valid.runtime.request('Prepare the release')).status, 'completed')
+  assert.deepEqual(valid.desk.notes[0].checklist, ['Review API', 'Publish docs'])
+
+  for (const items of [
+    [{ title: 'Review API', unexpected: true }],
+    [{ title: '' }],
+    [{ title: 3 }],
+    [],
+  ]) {
+    const { desk, runtime } = createDesk({ propose: async () => ({ steps: steps(items) }) })
+    const result = await runtime.request('Prepare the release')
+    assert.equal(result.status, 'failed')
+    assert.equal(result.failed.reason, 'invalid_args')
+    assert.deepEqual(result.completed.map(({ step }) => step.capability), ['note.open'])
+    assert.deepEqual(desk.notes[0].checklist, [])
+  }
 })

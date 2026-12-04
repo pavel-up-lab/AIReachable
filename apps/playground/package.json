@@ -13,7 +13,8 @@
     "@aireachable/core": "workspace:*",
     "@aireachable/provider-openai-compatible": "workspace:*",
     "@aireachable/vue": "workspace:*",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "vue-i18n": "^11.4.25"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

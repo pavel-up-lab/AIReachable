@@ -4,11 +4,11 @@
 
 Независимое от UI ядро AIReachable. Приложение регистрирует функции и передаёт `Planner`; ядро проверяет JSON-план и вызывает только эти функции. В пакете нет транспорта модели, управления DOM, роутера или backend.
 
-> **Не опубликован.** Организация `@aireachable` принадлежит владельцу проекта. Этот README входит в архив кандидата в релиз; пошаговый пример также есть в `docs/guide.ru.md` исходного репозитория (в tarball его нет). Ниже — самостоятельный справочник для установленного пакета.
+> Версия `0.1.0` опубликована. Описанные ниже помощники создания действий и разбора статусов — **локальные неопубликованные изменения**; для них понадобится новая версия `@aireachable/core`. Пошаговый пример есть в `docs/guide.ru.md` репозитория (не входит в архив).
 
 ## Публичные экспорты
 
-Из `@aireachable/core`: `CapabilityRuntime` и типы `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `Step`, `CompletedStep`, `FailedStep`. Внутренние подпути **не экспортируются**.
+Из `@aireachable/core`: `CapabilityRuntime`, необязательные помощники `defineCapability`, `defineArguments`, `createCapabilityBuilder`, `isPending`, `isFailure`, `progress`, `summarizePlan` и типы `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `RuntimeEvent`, `PlanSummary`, `Step`, `CompletedStep`, `FailedStep`. Внутренние подпути **не экспортируются**.
 
 ```ts
 import { CapabilityRuntime } from '@aireachable/core'
@@ -51,6 +51,85 @@ const runtime = new CapabilityRuntime({
 const result = await runtime.request('Добавь два')
 console.log(result.status, count) // completed 2
 ```
+
+### Необязательная краткая запись
+
+Объектный контракт выше остаётся доступен. Для простых аргументов укажите
+поля `args` прямо в объекте `defineCapability`; типы функций выводятся сами:
+
+```ts
+import { createCapabilityBuilder, defineCapability } from '@aireachable/core'
+
+const conciseAdd = defineCapability({
+  name: 'counter.add',
+  description: 'Add a positive integer to the counter',
+  args: { amount: { type: 'integer', minimum: 1 } },
+  effect: 'local',
+  execute: ({ amount }) => { count += amount },
+  confirmation: 'none',
+  available: ({ amount }) => Number.isSafeInteger(count + amount),
+})
+
+const runtime = createCapabilityBuilder(planner)
+  .add(conciseAdd)
+  .build(() => ({ count }))
+
+await runtime.request('Добавь два')
+```
+
+Встроенные `args` создают строгий парсер и соответствующую подсказку модели
+из одного описания: обязательные строки, булевы значения, безопасные целые
+числа, вложенные объекты и однородные массивы. Поддерживаются `minLength`,
+`minimum`/`maximum`, `minItems`/`maxItems`. Лишние поля и приведение типов
+запрещены на любой глубине. Подсказка фиксируется при объявлении: изменение
+исходной формы не влияет на проверку, а возвращённые `parameters` нельзя
+изменить так, чтобы они разошлись с проверкой:
+
+```ts
+const updateNote = defineCapability({
+  name: 'note.update',
+  description: 'Update the note',
+  args: {
+    note: { type: 'object', properties: {
+      id: { type: 'string', minLength: 1 },
+      tags: { type: 'array', items: { type: 'string' }, maxItems: 5 },
+    } },
+  },
+  effect: 'backend', // По умолчанию нужно подтверждение.
+  execute: saveNote,  // saveNote({ note }: { note: { id: string; tags: string[] } })
+})
+```
+
+Для повторного использования формы есть `defineArguments(shape)` и позиционный
+вызов. Для иных ограничений или типов используйте свой `schema` и явные
+`parameters`. Прежняя объектная форма
+`defineCapability({ name, description, schema, effect, execute, ... })` тоже
+работает, как и позиционная. `defineCapability` выводит тип аргументов из
+`args` или `schema.parse` в TypeScript;
+`createCapabilityBuilder` собирает функции и вызывает обычный конструктор
+`CapabilityRuntime` при `build`. Помощники **не** вычисляют права,
+не отключают подтверждение и не вызывают модель; проверка аргументов
+генерируется при явном использовании `args` или `defineArguments`.
+Для backend-эффектов не указывайте `confirmation: 'none'`, чтобы сохранить защиту по умолчанию.
+
+`isPending(result)` и `isFailure(result)` уточняют тип статуса в TypeScript,
+`progress(result)` возвращает `{ completed, unattempted }` для интерфейса
+частично выполненного плана. `summarizePlan(result)` группирует имена
+выполненных действий, текущий ожидающий/ошибочный/отклонённый шаг (включая
+`outcomeUnknown`) и ещё не начатые действия. Аргументы модели в сводку не
+попадают; названия для пользователя и неопределённые исходы внешних вызовов
+обрабатывает приложение. Необязательный `onEvent(event)` передаётся
+конструктору `CapabilityRuntime` или вторым аргументом `.build(getContext, { onEvent })`.
+События содержат только этап, имя действия, индекс шага и счётчик результатов —
+**без** инструкции, аргументов, контекста, ошибок и ключей. Ошибки обработчика
+событий не прерывают выполнение.
+
+Ошибки настройки указывают проблемное поле, например
+`args.note.properties.tags.maxItems`, `schema.parse` или повторное имя
+действия. Необязательные поля, объединения типов, преобразования и массивы
+разных типов в краткой форме `args` не поддерживаются: для них используйте
+свой `schema.parse` и явные `parameters`. Ответ недоверенной модели по-прежнему даёт обезличенные статусы
+`invalid_plan`/`invalid_args`, без вывода исходных данных.
 
 Здесь планировщик детерминированный; для модели подойдёт любой объект с интерфейсом `Planner`. `getContext()` должен возвращать свежие простые JSON-данные без реактивных proxy и секретов. Каталог функций общий для экземпляра runtime: недоступное на данном экране действие всё равно может быть видно модели.
 
