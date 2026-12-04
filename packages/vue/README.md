@@ -1,3 +1,5 @@
+[English](README.md) · [Русский](README.ru.md)
+
 # Vue adapter for capability runtime
 
 Headless Vue 3.5+ composable for `@capability-runtime/core`. Import from

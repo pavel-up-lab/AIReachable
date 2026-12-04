@@ -1,3 +1,5 @@
+[English](README.md) · [Русский](README.ru.md)
+
 # Capability runtime prototype
 
 > **IntentUI is a working name, not a cleared product name or npm namespace.**
