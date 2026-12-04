@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createOpenAICompatibleProvider } from "../src/index.js";
+import { createOpenAICompatibleProvider } from "../dist/index.js";
 
 const request = {
   instruction: "Open the project",

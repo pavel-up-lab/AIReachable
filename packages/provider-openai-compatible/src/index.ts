@@ -1,3 +1,27 @@
+export interface PlanRequest {
+  instruction: string;
+  capabilities: Array<{
+    name: string;
+    description: string;
+    parameters?: unknown;
+  }>;
+  context: unknown;
+  signal?: AbortSignal;
+}
+
+export interface OpenAICompatibleProviderOptions {
+  /** Full API prefix, e.g. /api/openai/v1 through a same-origin dev proxy. */
+  baseUrl: string;
+  model: string;
+  fetch?: typeof globalThis.fetch;
+  timeoutMs?: number;
+}
+
+export interface OpenAICompatibleProvider {
+  /** Returns untrusted parsed JSON; the core must validate every proposed step. */
+  propose(request: PlanRequest): Promise<unknown>;
+}
+
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -7,7 +31,7 @@ const SYSTEM_PROMPT = `You are a planner, not an executor. Return only a JSON ob
  * An HTTP-only adapter. Its output is never authority to call a capability:
  * the host runtime must validate names, arguments, permissions and effects.
  */
-export function createOpenAICompatibleProvider(options) {
+export function createOpenAICompatibleProvider(options: OpenAICompatibleProviderOptions): OpenAICompatibleProvider {
   if (!options || typeof options.baseUrl !== "string" ||
       !options.baseUrl.trim() || /[?#]/.test(options.baseUrl)) {
     throw new TypeError("A baseUrl without query or fragment is required");
@@ -31,7 +55,7 @@ export function createOpenAICompatibleProvider(options) {
   }
 
   return {
-    async propose(request) {
+    async propose(request: PlanRequest): Promise<unknown> {
       if (!request || typeof request.instruction !== "string" ||
           !Array.isArray(request.capabilities)) {
         throw new TypeError("Invalid planning request");
@@ -62,8 +86,8 @@ export function createOpenAICompatibleProvider(options) {
 
       const controller = new AbortController();
       let abortReason;
-      let rejectOnAbort;
-      const aborted = new Promise((_, reject) => {
+      let rejectOnAbort!: (reason: Error) => void;
+      const aborted = new Promise<never>((_, reject) => {
         rejectOnAbort = reject;
       });
       // An already-aborted caller can reject before the race has been created.
@@ -101,17 +125,18 @@ export function createOpenAICompatibleProvider(options) {
           readBounded(response, MAX_RESPONSE_BYTES, controller.signal),
           aborted,
         ]);
-        let completion;
+        let completion: unknown;
         try {
           completion = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
         } catch {
           throw new Error("Planner endpoint returned invalid JSON");
         }
-        const choices = completion?.choices;
+        const choices = isRecord(completion) ? completion.choices : undefined;
         if (!Array.isArray(choices) || choices.length !== 1 ||
-            choices[0]?.finish_reason !== "stop" ||
-            choices[0]?.message?.role !== "assistant" ||
-            typeof choices[0]?.message?.content !== "string" ||
+            !isRecord(choices[0]) || choices[0].finish_reason !== "stop" ||
+            !isRecord(choices[0].message) ||
+            choices[0].message.role !== "assistant" ||
+            typeof choices[0].message.content !== "string" ||
             !choices[0].message.content.trim()) {
           throw new Error("Planner endpoint returned an incomplete completion");
         }
@@ -145,13 +170,17 @@ const SAFE_ERRORS = new Set([
 
 class PlannerResponseTooLargeError extends Error {}
 
-async function readBounded(response, limit, signal) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+async function readBounded(response: Response, limit: number, signal: AbortSignal): Promise<Uint8Array> {
   if (!response.body?.getReader) throw new Error("Planner response has no readable body");
   const reader = response.body.getReader();
   const cancel = () => { void reader.cancel().catch(() => {}); };
   if (signal.aborted) cancel();
   else signal.addEventListener("abort", cancel, { once: true });
-  const chunks = [];
+  const chunks: Uint8Array[] = [];
   let total = 0;
   try {
     while (true) {
