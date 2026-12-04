@@ -3,7 +3,7 @@
 # Versioning and publication policy
 
 The three `0.1.0` packages have been published. `@aireachable/core` and
-`@aireachable/vue` `0.2.0` are release candidates, **not yet published**;
+`@aireachable/vue` are now published at `0.2.0`;
 `@aireachable/provider-openai-compatible` remains at `0.1.0`. The owner has
 access to the `@aireachable` npm organization; the brand/trademark has not
 been legally cleared.

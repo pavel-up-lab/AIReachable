@@ -4,7 +4,7 @@
 
 Framework-independent AIReachable runtime. Your application registers functions and supplies a `Planner`; the core validates the proposed JSON plan and calls only those functions. No model transport, DOM handling, router or backend is included.
 
-> Version `0.1.0` is published. This document describes the `0.2.0` release candidate, including new authoring and status helpers; `0.2.0` is **not yet published**. The repository's `docs/guide.md` has a step-by-step walkthrough (not bundled).
+> Version `0.2.0` is published, including the authoring and status helpers described below. The repository's `docs/guide.md` has a step-by-step walkthrough (not bundled).
 
 ## Public exports
 

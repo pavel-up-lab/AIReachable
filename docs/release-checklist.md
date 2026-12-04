@@ -1,11 +1,11 @@
 [English](release-checklist.md) · [Русский](release-checklist.ru.md)
 
-# AIReachable release-candidate checklist
+# AIReachable release checklist
 
-The workspace is a **release candidate for local integration**, not a
-production-backed application. The initial `0.1.0` packages are published;
-the core and Vue `0.2.0` candidates are not. Do not equate working tarballs
-with permission to publish the new release.
+The workspace includes published packages, but it is not a
+production-backed application. Core and Vue `0.2.0` are published;
+the OpenAI-compatible provider remains at `0.1.0`. For future releases,
+do not equate working tarballs with permission to publish.
 MIT licensing and copyright (2026 Pavel Poroshin) are included in each
 library archive. The repository URL is verified as
 `https://github.com/pavel-up-lab/AIReachable`; npm account `pavel_poroshin`
@@ -35,10 +35,10 @@ server at `http://127.0.0.1:8080/v1` with
 Expect `status: "completed"` and `count: 2`; model output is not deterministic,
 so a failure warrants inspection. This test is intentionally not in CI.
 
-## Before any actual publication
+## Before a future publication
 
 1. Reconfirm npm account `pavel_poroshin` has ownership of `@aireachable`,
-   confirm core and Vue version `0.2.0` are available, and review the
+   confirm the proposed versions are available, and review the
    AIReachable brand/trademark risk. Obtain the owner's explicit release authorization.
 2. Follow the [versioning policy](release-policy.md), update the changelog and
    versions together, and verify the published repository URL in package metadata.

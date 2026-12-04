@@ -28,4 +28,4 @@ corepack pnpm build
 corepack pnpm --filter @aireachable/example-desk test
 ```
 
-See [`src/index.ts`](src/index.ts) for the public API integration and [`test/desk.test.mjs`](test/desk.test.mjs) for full request → pending → confirm/reject flows and checklist validation. Revoking permission while pending produces `failed` with reason `denied`; an actual backend must independently authorize writes. This example is private; the nested-`args` API is not yet published in `@aireachable/core`.
+See [`src/index.ts`](src/index.ts) for the public API integration and [`test/desk.test.mjs`](test/desk.test.mjs) for full request → pending → confirm/reject flows and checklist validation. Revoking permission while pending produces `failed` with reason `denied`; an actual backend must independently authorize writes. This example is private; the nested-`args` API is published in `@aireachable/core@0.2.0`.

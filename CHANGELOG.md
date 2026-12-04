@@ -6,7 +6,7 @@ changes may require a new minor release. The initial `0.1.0` packages have been 
 
 ## Unreleased
 
-## 0.2.0 — core and Vue (release candidate; not yet published)
+## 0.2.0 — core and Vue (published)
 
 - Added optional positional `defineCapability` and `createCapabilityBuilder` helpers
   for more concise authoring while keeping the `CapabilityRuntime` contract.

@@ -4,7 +4,7 @@
 
 AIReachable runs **application-registered functions proposed by a planner**. The model sees their names, descriptions, argument hints and a small application-provided context; it does not inspect components or click the DOM. The framework-independent core validates each proposal and asks for confirmation by default.
 
-> The three `@aireachable` packages are published at `0.1.0`. This repository prepares `@aireachable/core` and `@aireachable/vue` `0.2.0`; those versions are **not yet published**. The brand/trademark has not been legally cleared. The code has no application backend or production model proxy.
+> `@aireachable/core` and `@aireachable/vue` are published at `0.2.0`; `@aireachable/provider-openai-compatible` remains at `0.1.0`. The brand/trademark has not been legally cleared. The code has no application backend or production model proxy.
 
 ## Documentation
 

@@ -2,7 +2,7 @@
 
 [English](package-boundaries.md) · [Русский](package-boundaries.ru.md)
 
-Feature-Sliced Design [describes application structure](https://feature-sliced.github.io/documentation/docs/get-started/overview), not the internals of a reusable library. This repository deliberately applies FSD to the Vue playground; the library packages use internal modules and **one package entrypoint each** instead of application layers. The initial `0.1.0` packages are published; core and Vue `0.2.0` are release candidates. No package imports from `apps/` or `examples/`.
+Feature-Sliced Design [describes application structure](https://feature-sliced.github.io/documentation/docs/get-started/overview), not the internals of a reusable library. This repository deliberately applies FSD to the Vue playground; the library packages use internal modules and **one package entrypoint each** instead of application layers. Core and Vue `0.2.0` are published; the provider remains at `0.1.0`. No package imports from `apps/` or `examples/`.
 
 | Location | Role | Public surface |
 | --- | --- | --- |
