@@ -1,5 +1,7 @@
 # ADR 0001: Developer-declared capability runtime for AI-controlled UI
 
+[English](0001-capability-runtime.md) · [Русский](0001-capability-runtime.ru.md)
+
 - **Status:** Accepted for product scope and safety rules; implementation choices remain open
 - **Date:** 2026-12-04
 

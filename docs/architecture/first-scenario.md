@@ -1,6 +1,8 @@
 # First scenario: "Open the project, update its details, and submit"
 
-This is a concrete *synthetic* first user journey for IntentUI. The scope is any UI that a developer describes through registered functions and descriptions, not form automation. The example happens to include a project-details form and a list, but the library's unit of action is a developer-exposed capability, not a DOM element, route, or form field. No real project, backend, or domain data is assumed here.
+[English](first-scenario.md) · [Русский](first-scenario.ru.md)
+
+This is a concrete *synthetic* first user journey and **target/testable design**, not a claim that the current library or demo implements every step. In particular, the current library/demo does **not** generate a generic diff or persist changes to a real backend; the playground simulates submission in memory. The scope is any UI that a developer describes through registered functions and descriptions, not form automation. The example happens to include a project-details form and a list, but the library's unit of action is a developer-exposed capability, not a DOM element, route, or form field. No real project, backend, or domain data is assumed here.
 
 ## Host application and request
 
@@ -63,4 +65,4 @@ The AI's proposed steps and arguments are untrusted input. Every invocation must
 - Before submission the user sees the actual deterministically observable local draft/diff and a truthful description of the possible backend effect, not a fabricated prediction of what the backend will do.
 - Stale, forbidden, errored, and declined paths stop safely and distinguish completed, failed or declined, and unattempted steps, with no rollback guarantee.
 
-This first scenario does **not** require every future action to support a universal reversible preview. A visible local draft/diff is useful where observable; navigation, irreversible actions, asynchronous effects, and backend outcomes may not admit such a preview. This document defines a testable journey and boundaries, not a real backend integration or a concrete registration API.
+This first scenario does **not** require every future action to support a universal reversible preview. A visible local draft/diff is useful where observable; navigation, irreversible actions, asynchronous effects, and backend outcomes may not admit such a preview. This document defines a target/testable journey and boundaries, not a claim that the current library/demo produces a generic diff, a real backend integration, or a concrete registration API.
