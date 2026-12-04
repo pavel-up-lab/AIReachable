@@ -1,15 +1,25 @@
 import { CapabilityRuntime } from '@capability-runtime/core'
 import type { Capability, Planner } from '@capability-runtime/core'
+import { createOpenAICompatibleProvider } from '@capability-runtime/provider-openai-compatible'
 
-// A deterministic planner makes the example run without a model or network.
-// In a real app replace this with an OpenAI-compatible provider (see the guide).
-const planner: Planner = {
+// One place to choose where planning requests go. This endpoint must already
+// exist; AIReachable does not start a model server or provide API credentials.
+export const MODEL_ENDPOINT = 'http://127.0.0.1:8080/v1'
+export const MODEL_NAME = 'qwen3.8-flash-next-q2_0'
+export const COUNTER_REQUEST = 'Add two to the counter'
+
+// Offline mode for tests and a quick smoke check.
+const offlinePlanner: Planner = {
   async propose() {
     return { steps: [{ capability: 'counter.add', args: { amount: 2 } }] }
   },
 }
 
-export function createCounter(planning: Planner = planner) {
+export function createModelPlanner(): Planner {
+  return createOpenAICompatibleProvider({ baseUrl: MODEL_ENDPOINT, model: MODEL_NAME })
+}
+
+export function createCounter(planning: Planner = offlinePlanner) {
   const state = { count: 0 }
 
   const add: Capability<{ amount: number }> = {

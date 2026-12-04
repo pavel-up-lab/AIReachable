@@ -2,14 +2,21 @@
 
 # Пример счётчика
 
-Минимальная запускаемая интеграция `@capability-runtime/core`: детерминированный планировщик и обычное состояние TypeScript, без модели, Vue, сети и сервера.
+Минимальная запускаемая интеграция `@capability-runtime/core`: обычный счётчик на TypeScript. Два режима запуска — с настоящей локальной моделью и без модели. Vue и сервер приложения не нужны.
 
-Из корня репозитория:
+**С настоящей моделью:** запустите OpenAI-совместимый сервер с `qwen3.8-flash-next-q2_0` по адресу `http://127.0.0.1:8080/v1`, затем из корня репозитория:
 
 ```sh
 corepack pnpm install
-corepack pnpm --filter @capability-runtime/core build
+corepack pnpm counter:model
+```
+
+Текст для модели находится в константе `COUNTER_REQUEST` файла [`src/index.ts`](src/index.ts). Измените её, чтобы отправить другую фразу; `MODEL_ENDPOINT` и `MODEL_NAME` задают сервер и модель. Результат зависит от ответа модели; см. [пошаговый разбор запроса](../../docs/guide.ru.md).
+
+**Проверка без модели:**
+
+```sh
 corepack pnpm --filter @capability-runtime/counter-example start
 ```
 
-Ожидаемый вывод: `{"status":"completed","count":2}`. Три теста запускаются через `corepack pnpm --filter @capability-runtime/counter-example test`. Пошаговое описание, справочник API, подтверждение, подключение модели и Vue находятся в [руководстве разработчика](../../docs/guide.ru.md).
+Ожидаемый вывод без модели: `{"status":"completed","count":2}`. Тесты запускаются через `corepack pnpm --filter @capability-runtime/counter-example test`. Разбор работы, справочник API, подтверждение и Vue находятся в [руководстве разработчика](../../docs/guide.ru.md).

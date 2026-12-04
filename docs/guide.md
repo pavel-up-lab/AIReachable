@@ -6,7 +6,36 @@ AIReachable lets an application expose **specific functions** to an AI planner. 
 
 > **Prototype, not published.** The workspace currently uses provisional `@capability-runtime/*` package names. You can run these examples inside this repository; do not assume the names are available on npm. Requirements: Node.js 22, Corepack and pnpm from the root `package.json`.
 
-## 1. Run the smallest example: a counter
+## Quick start: the counter with a real model
+
+1. Start an OpenAI-compatible server serving `qwen3.8-flash-next-q2_0` at `http://127.0.0.1:8080/v1`. AIReachable **does not start the server** or download the model.
+2. From the repository root:
+
+   ```sh
+   corepack pnpm install
+   corepack pnpm counter:model
+   ```
+
+3. The example sends `COUNTER_REQUEST = 'Add two to the counter'` to the model and prints JSON with `request`, `result`, and `count`. **Model output can vary:** a successful proposal yields `result.status: "completed"` and `count: 2`; an empty plan yields `no_changes`, while a bad plan yields `invalid_plan` or `failed`. These are not hard-coded model outcomes. If the server is unavailable, the result is `planner_error` and the count stays zero.
+
+Here is the **actual request path**:
+
+```text
+COUNTER_REQUEST ("Add two to the counter")
+  → runtime.request(COUNTER_REQUEST)
+  → getContext(): { count: 0 }
+  → HTTP POST http://127.0.0.1:8080/v1/chat/completions
+      model: qwen3.8-flash-next-q2_0
+      user data: instruction + counter.add description + { count: 0 }
+  → example model proposal: {"steps":[{"capability":"counter.add","args":{"amount":2}}]}
+  → core checks the name, args, fresh context, and available
+  → execute({ amount: 2 }) changes application state to count = 2
+  → result: completed (no confirmation: local action deliberately opts out)
+```
+
+The proposal shown is **one possible response**, not a guarantee of model behavior. The HTTP adapter asks for a JSON plan; it **does not** use tool calls or send `execute` / `schema.parse` code to the model. The runnable code is [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts) and [`run-model.mjs`](../apps/counter-example/run-model.mjs). To send a **different request**, change `COUNTER_REQUEST` and run the command again. To use another endpoint/model, change `MODEL_ENDPOINT` and `MODEL_NAME`. Your application must configure credentials for paid/remote models securely; never put secrets in browser code.
+
+## 1. Run the same counter offline (sanity check)
 
 ```sh
 corepack pnpm install
@@ -14,7 +43,7 @@ corepack pnpm --filter @capability-runtime/core build
 corepack pnpm --filter @capability-runtime/counter-example start
 ```
 
-Output: `{"status":"completed","count":2}`. The complete, tested code is [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts). Its essential parts are:
+Output: `{"status":"completed","count":2}`. This mode uses a fixed planner response so you can test the core without a running model. The complete, tested code is [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts). Its essential parts are:
 
 ```ts
 import { CapabilityRuntime } from '@capability-runtime/core'
@@ -61,7 +90,8 @@ const runtime = new CapabilityRuntime({
   getContext: () => ({ count: state.count }),
 })
 
-const result = await runtime.request('Add two')
+const COUNTER_REQUEST = 'Add two to the counter'
+const result = await runtime.request(COUNTER_REQUEST)
 console.log(result.status, state.count) // completed 2
 ```
 
@@ -131,7 +161,7 @@ Import from `@capability-runtime/core`:
 
 Current bounds: at most 64 registered capabilities, 32 KiB of combined guidance, 16 steps per plan, a 4 KiB instruction, and 64 KiB JSON-safe data limits with bounded nesting. These are prototype constraints, not configuration knobs.
 
-## 4. Use a real model instead of the deterministic planner
+## 4. Model provider configuration in your own application
 
 The optional `@capability-runtime/provider-openai-compatible` package implements `Planner` over a Chat Completions endpoint:
 

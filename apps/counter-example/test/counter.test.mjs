@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createCounter } from '../dist/index.js'
+import { COUNTER_REQUEST, createCounter, createModelPlanner } from '../dist/index.js'
 
 test('a local counter runs without UI or network', async () => {
   const { state, runtime } = createCounter()
-  assert.equal((await runtime.request('Add two')).status, 'completed')
+  assert.equal((await runtime.request(COUNTER_REQUEST)).status, 'completed')
   assert.equal(state.count, 2)
+})
+
+test('model mode uses the real provider contract without making a network request during setup', () => {
+  const { runtime } = createCounter(createModelPlanner())
+  assert.equal(typeof runtime.request, 'function')
 })
 
 test('an invalid proposal does not change the counter', async () => {

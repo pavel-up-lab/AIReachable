@@ -6,7 +6,36 @@ AIReachable позволяет приложению открыть ИИ-план
 
 > **Прототип, не опубликован.** В рабочем пространстве используются предварительные имена `@capability-runtime/*`. Примеры запускаются внутри этого репозитория; не рассчитывайте, что такие имена доступны в npm. Нужны Node.js 22, Corepack и pnpm из корневого `package.json`.
 
-## 1. Самый простой пример: счётчик
+## Быстрый старт: счётчик с настоящей моделью
+
+1. Запустите OpenAI-совместимый сервер с моделью `qwen3.8-flash-next-q2_0` на `http://127.0.0.1:8080/v1`. AIReachable **не запускает сервер** и не загружает модель.
+2. Из корня репозитория:
+
+   ```sh
+   corepack pnpm install
+   corepack pnpm counter:model
+   ```
+
+3. Пример отправляет фразу из константы `COUNTER_REQUEST = 'Add two to the counter'` модели и выводит JSON с `request`, `result` и `count`. **Модель может предложить разные шаги:** для успешного плана ожидается `result.status: "completed"` и `count: 2`; при пустом плане будет `no_changes`, при неверном — `invalid_plan` или `failed`. Это не жёстко заданный ответ модели. Если сервер выключен, будет `planner_error`, а счётчик останется равен нулю.
+
+Вот **весь путь запроса**:
+
+```text
+COUNTER_REQUEST ("Add two to the counter")
+  → runtime.request(COUNTER_REQUEST)
+  → getContext(): { count: 0 }
+  → HTTP POST http://127.0.0.1:8080/v1/chat/completions
+      model: qwen3.8-flash-next-q2_0
+      user data: instruction + описание counter.add + { count: 0 }
+  → пример ответа модели: {"steps":[{"capability":"counter.add","args":{"amount":2}}]}
+  → ядро проверяет имя, args, актуальный контекст и available
+  → execute({ amount: 2 }) меняет состояние приложения: count = 2
+  → результат: completed (без запроса подтверждения: локальное действие явно opt-out)
+```
+
+Это **пример возможного ответа**, а не гарантия качества модели. HTTP-провайдер запрашивает JSON-план; он **не** использует механизм tool calls и **не** отправляет модели код `execute` или `schema.parse`. Весь запускаемый пример — [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts) и [`run-model.mjs`](../apps/counter-example/run-model.mjs). Чтобы отправить **другую фразу**, измените `COUNTER_REQUEST` и снова запустите команду. Чтобы изменить сервер или имя модели, поменяйте `MODEL_ENDPOINT` и `MODEL_NAME`. Запросы к платным/удалённым моделям и их учётные данные настраивает ваше приложение; не вставляйте секреты в браузерный код.
+
+## 1. Тот же счётчик без модели (для проверки)
 
 ```sh
 corepack pnpm install
@@ -14,7 +43,7 @@ corepack pnpm --filter @capability-runtime/core build
 corepack pnpm --filter @capability-runtime/counter-example start
 ```
 
-Результат: `{"status":"completed","count":2}`. Полный код с тестами: [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts). Основные части:
+Результат: `{"status":"completed","count":2}`. Здесь используется тестовый планировщик с заранее известным ответом: он позволяет проверить работу ядра без сервера модели. Полный код с тестами: [`apps/counter-example/src/index.ts`](../apps/counter-example/src/index.ts). Основные части:
 
 ```ts
 import { CapabilityRuntime } from '@capability-runtime/core'
@@ -61,7 +90,8 @@ const runtime = new CapabilityRuntime({
   getContext: () => ({ count: state.count }),
 })
 
-const result = await runtime.request('Добавь два')
+const COUNTER_REQUEST = 'Add two to the counter'
+const result = await runtime.request(COUNTER_REQUEST)
 console.log(result.status, state.count) // completed 2
 ```
 
@@ -131,7 +161,7 @@ const save: Capability<{ amount: number }> = {
 
 Текущие лимиты: 64 зарегистрированные возможности, 32 КиБ общих подсказок, 16 шагов плана, инструкция до 4 КиБ, JSON-безопасные данные до 64 КиБ и ограниченная вложенность. Это ограничения прототипа, а не настраиваемые параметры.
 
-## 4. Подключение настоящей модели
+## 4. Провайдер модели: что настраивать в своём приложении
 
 Необязательный пакет `@capability-runtime/provider-openai-compatible` реализует `Planner` поверх Chat Completions:
 

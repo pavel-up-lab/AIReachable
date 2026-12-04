@@ -6,7 +6,8 @@
     "build": "corepack pnpm -r run build",
     "typecheck": "corepack pnpm -r run typecheck",
     "test": "corepack pnpm -r run test",
-    "playground": "corepack pnpm --filter @capability-runtime/core build && corepack pnpm --filter @capability-runtime/provider-openai-compatible build && corepack pnpm --filter @capability-runtime/playground dev"
+    "playground": "corepack pnpm --filter @capability-runtime/core build && corepack pnpm --filter @capability-runtime/provider-openai-compatible build && corepack pnpm --filter @capability-runtime/playground dev",
+    "counter:model": "corepack pnpm --filter @capability-runtime/core build && corepack pnpm --filter @capability-runtime/provider-openai-compatible build && corepack pnpm --filter @capability-runtime/counter-example start:model"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

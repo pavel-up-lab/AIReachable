@@ -20,6 +20,9 @@ importers:
       '@capability-runtime/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@capability-runtime/provider-openai-compatible':
+        specifier: workspace:*
+        version: link:../../packages/provider-openai-compatible
 
   apps/desk-example:
     dependencies:
