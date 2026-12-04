@@ -1,5 +1,5 @@
 {
-  "name": "provider-openai-compatible",
+  "name": "@capability-runtime/provider-openai-compatible",
   "version": "0.1.0",
   "private": true,
   "type": "module",

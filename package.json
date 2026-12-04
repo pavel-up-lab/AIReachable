@@ -1,11 +1,11 @@
 {
-  "name": "capability-runtime-workspace",
+  "name": "intentui-prototype-workspace",
   "private": true,
   "packageManager": "pnpm@10.34.9",
   "scripts": {
-    "build": "tsc -p packages/core/tsconfig.build.json",
-    "typecheck": "tsc -p packages/core/tsconfig.json --noEmit",
-    "test": "vitest run packages/core/src"
+    "build": "corepack pnpm -r run build",
+    "typecheck": "corepack pnpm -r run typecheck",
+    "test": "corepack pnpm -r run test"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

@@ -17,6 +17,12 @@ importers:
 
   packages/core: {}
 
+  packages/provider-openai-compatible:
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
 packages:
 
   '@jridgewell/sourcemap-codec@1.6.0':
