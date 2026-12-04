@@ -85,14 +85,17 @@ function reset(): void {
               <p>Effect: {{ result.effect }} · step {{ result.pending.index + 1 }} of {{ result.plan.length }}</p>
               <code>{{ result.pending.step.capability }} {{ JSON.stringify(result.pending.step.args) }}</code>
               <p class="hint">Only clicking Confirm calls the simulated in-memory save. Reject stops the remaining plan. Editing the project before confirming makes the plan stale.</p>
-               <div class="actions"><button class="primary" :disabled="busy" @click="confirmPlan">Confirm local demo submit</button><button class="secondary" :disabled="busy" @click="reject">Reject</button></div>
+              <div class="actions"><button class="primary" :disabled="busy" @click="confirmPlan">Confirm local demo submit</button><button class="secondary" :disabled="busy" @click="reject">Reject</button></div>
             </div>
             <p v-if="result.status === 'failed'" class="failure">Step {{ result.failed.index + 1 }} failed: {{ result.failed.reason }}{{ result.failed.outcomeUnknown ? ' — outcome unknown; inspect state before retrying.' : '' }}</p>
             <p v-if="result.status === 'planner_error' || result.status === 'invalid_plan'" class="failure">{{ result.status === 'planner_error' ? 'Planner unavailable or response failed. Check the local endpoint.' : 'The model returned an invalid plan; no further actions ran.' }}</p>
+            <p v-if="result.status === 'stale_planning'" class="failure">The project changed while the model was planning. No actions ran; review the current state and try again.</p>
+            <p v-if="result.status === 'context_error'" class="failure">The application could not provide a valid state snapshot. No actions ran.</p>
+            <p v-if="result.status === 'no_changes'" class="muted">No changes were proposed.</p>
             <p v-if="result.status === 'rejected'" class="muted">Rejected {{ result.declined.step.capability }}; remaining steps did not run.</p>
             <p v-if="'unattempted' in result && result.unattempted.length" class="muted">{{ result.unattempted.length }} step(s) not yet executed.</p>
           </template>
-           <p v-if="visibleError" class="failure" role="alert">{{ visibleError.message }}</p>
+          <p v-if="visibleError" class="failure" role="alert">{{ visibleError.message }}</p>
         </aside>
       </div>
     </main>
