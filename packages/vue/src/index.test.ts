@@ -138,6 +138,44 @@ describe('useCapabilityRuntime', () => {
     scope.stop()
   })
 
+  it('keeps misuse errors distinct from planner outcomes and clears them on retry', async () => {
+    const waiting = deferred<unknown>()
+    const propose = vi.fn()
+      .mockImplementationOnce(() => waiting.promise)
+      .mockImplementationOnce(async () => plan)
+    const scope = effectScope()
+    const runtime = scope.run(() => useCapabilityRuntime(setup({ propose })))!
+
+    const first = runtime.request('first')
+    await expect(runtime.request('second')).rejects.toThrow('capability runtime action already in progress')
+    expect(runtime.error.value).toBeInstanceOf(CapabilityRuntimeUsageError)
+    waiting.resolve(Promise.reject(new Error('planner rejected')))
+    expect((await first).status).toBe('planner_error')
+    expect(runtime.error.value).toBeInstanceOf(CapabilityRuntimeUsageError)
+    expect(runtime.busy.value).toBe(false)
+
+    expect((await runtime.request('retry')).status).toBe('pending')
+    expect(runtime.error.value).toBeNull()
+    await expect(runtime.request('blocked')).rejects.toThrow('resolve or reject the pending plan first')
+    expect(runtime.reject().status).toBe('rejected')
+    expect(runtime.error.value).toBeNull()
+    scope.stop()
+  })
+
+  it('preserves guard ordering and error state after scope disposal', async () => {
+    const scope = effectScope()
+    const runtime = scope.run(() => useCapabilityRuntime(setup({ propose: async () => plan })))!
+    expect((await runtime.request('select')).status).toBe('pending')
+    scope.stop()
+
+    await expect(runtime.request('again')).rejects.toThrow('resolve or reject the pending plan first')
+    await expect(runtime.confirm()).rejects.toThrow('capability runtime scope has been disposed')
+    expect(() => runtime.reject()).toThrow('capability runtime scope has been disposed')
+    expect(() => runtime.cancel()).toThrow('capability runtime scope has been disposed')
+    expect(runtime.error.value).toBeNull()
+    expect(runtime.pending.value?.status).toBe('pending')
+  })
+
   it('cancels confirmation before execution without treating it as a rejection', async () => {
     const waiting = deferred<boolean>()
     const execute = vi.fn()

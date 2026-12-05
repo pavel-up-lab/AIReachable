@@ -24,6 +24,12 @@ export type CapabilityRuntimeComposable = {
   cancel(): void
 }
 
+type PendingStatus = Extract<RuntimeStatus, { status: 'pending' }>
+
+function pendingStatus(status: RuntimeStatus | null): PendingStatus | null {
+  return status && isPending(status) ? status : null
+}
+
 /**
  * One isolated runtime per invocation. getContext must create plain JSON-safe data,
  * not return a Vue reactive proxy (including nested reactive values).
@@ -31,7 +37,7 @@ export type CapabilityRuntimeComposable = {
 export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntimeComposable {
   const runtime = new CapabilityRuntime(options)
   const status = shallowRef<RuntimeStatus | null>(null)
-  const pending = computed(() => status.value && isPending(status.value) ? status.value : null)
+  const pending = computed(() => pendingStatus(status.value))
   const busy = shallowRef(false)
   const error = shallowRef<Error | null>(null)
   let disposed = false
@@ -57,6 +63,14 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
     if (busy.value) misuse('capability runtime action already in progress')
   }
 
+  function assertRequestable(): void {
+    if (pendingStatus(status.value)) misuse('resolve or reject the pending plan first')
+  }
+
+  function assertPending(message: string): void {
+    if (!pendingStatus(status.value)) misuse(message)
+  }
+
   async function run(action: (signal: AbortSignal) => Promise<RuntimeStatus>): Promise<RuntimeStatus> {
     assertUsable()
     const active = new AbortController()
@@ -71,9 +85,35 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
       if (!disposed) error.value = cause instanceof Error ? cause : new Error(String(cause))
       throw cause
     } finally {
-      if (controller === active) controller = null
-      if (!disposed) busy.value = false
+      if (controller === active) {
+        controller = null
+        if (!disposed) busy.value = false
+      }
     }
+  }
+
+  async function request(instruction: string): Promise<RuntimeStatus> {
+    assertRequestable()
+    return run((signal) => runtime.request(instruction, signal))
+  }
+
+  async function confirm(): Promise<RuntimeStatus> {
+    assertPending('no pending plan to confirm')
+    return run((signal) => runtime.confirm(signal))
+  }
+
+  function reject(): RuntimeStatus {
+    assertUsable()
+    assertPending('no pending plan to reject')
+    error.value = null
+    const result = runtime.reject()
+    status.value = result
+    return result
+  }
+
+  function cancel(): void {
+    if (disposed) misuse('capability runtime scope has been disposed')
+    controller?.abort()
   }
 
   return {
@@ -81,25 +121,9 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
     pending,
     busy: shallowReadonly(busy),
     error: shallowReadonly(error),
-    async request(instruction) {
-      if (status.value?.status === 'pending') misuse('resolve or reject the pending plan first')
-      return run((signal) => runtime.request(instruction, signal))
-    },
-    async confirm() {
-      if (status.value?.status !== 'pending') misuse('no pending plan to confirm')
-      return run((signal) => runtime.confirm(signal))
-    },
-    reject() {
-      assertUsable()
-      if (status.value?.status !== 'pending') misuse('no pending plan to reject')
-      error.value = null
-      const result = runtime.reject()
-      status.value = result
-      return result
-    },
-    cancel() {
-      if (disposed) misuse('capability runtime scope has been disposed')
-      controller?.abort()
-    },
+    request,
+    confirm,
+    reject,
+    cancel,
   }
 }
