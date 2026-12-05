@@ -2,13 +2,20 @@ import { CapabilityRuntime } from '../runtime/implementation.js'
 import type { Capability, Planner, RuntimeOptions } from '../types/index.js'
 import { defineArguments } from './arguments.js'
 import type { ArgumentShape, ArgumentValues } from './arguments.js'
+
 export { defineArguments } from './arguments.js'
 export type { ArgumentField, ArgumentShape, ArgumentValues } from './arguments.js'
 
 type Schema<T> = Capability<T>['schema']
-type Options<T> = Pick<Capability<T>, 'parameters' | 'available' | 'authorize' | 'confirmation'>
+type Options<T> = Pick<
+  Capability<T>,
+  'parameters' | 'available' | 'authorize' | 'confirmation'
+>
 type Arguments<T> = { schema: Schema<T>; parameters: unknown }
-type InlineCapability<S extends ArgumentShape> = Omit<Capability<ArgumentValues<S>>, 'schema' | 'parameters'> & {
+type InlineCapability<S extends ArgumentShape> = Omit<
+  Capability<ArgumentValues<S>>,
+  'schema' | 'parameters'
+> & {
   args: S
 }
 
@@ -35,23 +42,43 @@ export function defineCapability<T>(
   options?: Options<T>,
 ): Capability<T> {
   if (typeof nameOrCapability !== 'string') {
-    if ('args' in nameOrCapability) {
+    const hasInlineArguments = 'args' in nameOrCapability
+    if (hasInlineArguments) {
       const { args, ...capability } = nameOrCapability
+
       return { ...capability, ...defineArguments(args) } as Capability<T>
     }
+
     return nameOrCapability
   }
-  if (description === undefined || schema === undefined || effect === undefined || execute === undefined) {
+
+  const isMissingRequiredField =
+    description === undefined ||
+    schema === undefined ||
+    effect === undefined ||
+    execute === undefined
+
+  if (isMissingRequiredField) {
     const missing = [
       ['description', description],
       ['schema', schema],
       ['effect', effect],
       ['execute', execute],
     ].find(([, value]) => value === undefined)?.[0]
+
     throw new TypeError(`defineCapability: ${missing} is required`)
   }
-  const args = 'schema' in schema ? schema : { schema }
-  return { name: nameOrCapability, description, ...args, effect, execute, ...options }
+
+  const argumentDefinition = 'schema' in schema ? schema : { schema }
+
+  return {
+    name: nameOrCapability,
+    description,
+    ...argumentDefinition,
+    effect,
+    execute,
+    ...options,
+  }
 }
 
 /**
@@ -60,15 +87,27 @@ export function defineCapability<T>(
  */
 export function createCapabilityBuilder(planner: Planner) {
   const capabilities: Capability<unknown>[] = []
+
   function add<T>(capability: Capability<T>) {
     capabilities.push(capability as Capability<unknown>)
+
     return builder
   }
+
   const builder = {
     add,
-    build(getContext: () => unknown, options?: Pick<RuntimeOptions, 'onEvent'>): CapabilityRuntime {
-      return new CapabilityRuntime({ planner, capabilities: [...capabilities], getContext, ...options })
+    build(
+      getContext: () => unknown,
+      options?: Pick<RuntimeOptions, 'onEvent'>,
+    ): CapabilityRuntime {
+      return new CapabilityRuntime({
+        planner,
+        capabilities: [...capabilities],
+        getContext,
+        ...options,
+      })
     },
   }
+
   return builder
 }

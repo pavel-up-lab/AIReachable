@@ -25,17 +25,38 @@ export type CompletedStep = { step: Step; index: number }
 export type FailedStep = {
   step: Step
   index: number
-  reason: 'invalid_args' | 'unavailable' | 'denied' | 'stale' | 'cancelled' | 'execution_error' | 'check_error'
+  reason:
+    | 'invalid_args'
+    | 'unavailable'
+    | 'denied'
+    | 'stale'
+    | 'cancelled'
+    | 'execution_error'
+    | 'check_error'
   outcomeUnknown: boolean
 }
 type Progress = { completed: CompletedStep[]; unattempted: Step[] }
 export type RuntimeStatus =
   | ({ status: 'completed' } & Progress)
   | { status: 'no_changes'; completed: []; unattempted: [] }
-  | ({ status: 'pending'; pending: CompletedStep; effect: Capability['effect']; plan: Step[] } & Progress)
+  | ({
+      status: 'pending'
+      pending: CompletedStep
+      effect: Capability['effect']
+      plan: Step[]
+    } & Progress)
   | ({ status: 'failed'; failed: FailedStep } & Progress)
   | ({ status: 'rejected'; declined: CompletedStep } & Progress)
-  | { status: 'invalid_plan' | 'planner_error' | 'context_error' | 'stale_planning' | 'cancelled'; completed: []; unattempted: [] }
+  | {
+      status:
+        | 'invalid_plan'
+        | 'planner_error'
+        | 'context_error'
+        | 'stale_planning'
+        | 'cancelled'
+      completed: []
+      unattempted: []
+    }
 
 export type RuntimeOptions = {
   planner: Planner
@@ -47,5 +68,9 @@ export type RuntimeOptions = {
 
 export type RuntimeEvent =
   | { type: 'planning_start' | 'planning_end'; capabilityCount: number }
-  | { type: 'step_check' | 'step_execute' | 'confirmation_required'; index: number; capability: string }
+  | {
+      type: 'step_check' | 'step_execute' | 'confirmation_required'
+      index: number
+      capability: string
+    }
   | { type: 'result'; status: RuntimeStatus['status']; completedCount: number }

@@ -17,6 +17,7 @@ AIReachable runs **application-registered functions proposed by a planner**. The
 | Understand package boundaries | [Architecture](docs/architecture/package-boundaries.md) |
 | Check archives and remaining release gates | [Release checklist](docs/release-checklist.md) |
 | Review versioning and ownership | [Release policy](docs/release-policy.md) · [MIT license](LICENSE) |
+| Follow the project code style | [Code style](docs/codestyle.md) |
 
 `packages/` contains the library; `examples/counter` and `examples/desk` are small consumers; `apps/playground` is a Vue test application. Application code and its backend remain separate from the library.
 
@@ -26,6 +27,7 @@ Use Node.js 22, Corepack and the pnpm version pinned in `package.json`:
 
 ```sh
 corepack pnpm install --frozen-lockfile
+corepack pnpm format:check
 corepack pnpm build
 corepack pnpm typecheck
 corepack pnpm test

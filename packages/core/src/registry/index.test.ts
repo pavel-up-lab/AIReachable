@@ -29,20 +29,27 @@ describe('registration errors', () => {
     [{ ...valid, authorize: true }, 'authorize'],
     [{ ...valid, confirmation: 'optional' }, 'confirmation'],
   ])('identifies invalid developer field %s', (capability, field) => {
-    expect(() => register(capability)).toThrow(`invalid capability declaration: ${field}`)
+    expect(() => register(capability)).toThrow(
+      `invalid capability declaration: ${field}`,
+    )
   })
 
   it('identifies duplicate registration without changing the model-facing result', () => {
-    expect(() => new CapabilityRuntime({
-      planner,
-      getContext: () => ({}),
-      capabilities: [valid, valid],
-    })).toThrow('invalid capability declaration: duplicate name "note.open"')
+    expect(
+      () =>
+        new CapabilityRuntime({
+          planner,
+          getContext: () => ({}),
+          capabilities: [valid, valid],
+        }),
+    ).toThrow('invalid capability declaration: duplicate name "note.open"')
   })
 
   it('does not expose malformed model proposals as developer diagnostics', async () => {
     const runtime = new CapabilityRuntime({
-      planner: { propose: async () => ({ steps: [{ capability: 'not.registered', args: {} }] }) },
+      planner: {
+        propose: async () => ({ steps: [{ capability: 'not.registered', args: {} }] }),
+      },
       getContext: () => ({}),
       capabilities: [valid],
     })

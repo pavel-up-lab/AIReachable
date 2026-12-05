@@ -6,11 +6,14 @@
     "build": "corepack pnpm -r run build",
     "typecheck": "corepack pnpm -r run typecheck",
     "test": "corepack pnpm -r run test",
+    "format": "prettier --write \"packages/**/*.{ts,tsx,js,mjs,cjs}\"",
+    "format:check": "prettier --check \"packages/**/*.{ts,tsx,js,mjs,cjs}\"",
     "check:packages": "corepack pnpm build && node scripts/check-packages.mjs",
     "playground": "corepack pnpm --filter @aireachable/core build && corepack pnpm --filter @aireachable/provider-openai-compatible build && corepack pnpm --filter @aireachable/playground dev",
     "counter:model": "corepack pnpm --filter @aireachable/core build && corepack pnpm --filter @aireachable/provider-openai-compatible build && corepack pnpm --filter @aireachable/example-counter start:model"
   },
   "devDependencies": {
+    "prettier": "3.10.2",
     "typescript": "^5.9.3",
     "vitest": "^4.0.15"
   }

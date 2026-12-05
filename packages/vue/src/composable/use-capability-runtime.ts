@@ -1,6 +1,12 @@
 import { CapabilityRuntime, isPending } from '@aireachable/core'
 import type { RuntimeOptions, RuntimeStatus } from '@aireachable/core'
-import { computed, getCurrentScope, onScopeDispose, shallowReadonly, shallowRef } from 'vue'
+import {
+  computed,
+  getCurrentScope,
+  onScopeDispose,
+  shallowReadonly,
+  shallowRef,
+} from 'vue'
 import type { ComputedRef, ShallowRef } from 'vue'
 
 /** Invalid action timing or use after the owning scope has been disposed. */
@@ -24,56 +30,118 @@ export type CapabilityRuntimeComposable = {
   cancel(): void
 }
 
+type PendingStatus = Extract<RuntimeStatus, { status: 'pending' }>
+
+function pendingStatus(status: RuntimeStatus | null): PendingStatus | null {
+  return status && isPending(status) ? status : null
+}
+
 /**
  * One isolated runtime per invocation. getContext must create plain JSON-safe data,
  * not return a Vue reactive proxy (including nested reactive values).
  */
-export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntimeComposable {
+export function useCapabilityRuntime(
+  options: RuntimeOptions,
+): CapabilityRuntimeComposable {
   const runtime = new CapabilityRuntime(options)
   const status = shallowRef<RuntimeStatus | null>(null)
-  const pending = computed(() => status.value && isPending(status.value) ? status.value : null)
+  const pending = computed(() => pendingStatus(status.value))
   const busy = shallowRef(false)
   const error = shallowRef<Error | null>(null)
   let disposed = false
-  let controller: AbortController | null = null
+  let activeController: AbortController | null = null
 
-  if (getCurrentScope()) {
+  const hasOwningScope = Boolean(getCurrentScope())
+
+  if (hasOwningScope) {
     onScopeDispose(() => {
       disposed = true
-      controller?.abort()
-      controller = null
+      activeController?.abort()
+      activeController = null
       busy.value = false
     })
   }
 
   function misuse(message: string): never {
-    const failure = new CapabilityRuntimeUsageError(message)
-    if (!disposed) error.value = failure
-    throw failure
+    const usageError = new CapabilityRuntimeUsageError(message)
+    if (!disposed) error.value = usageError
+
+    throw usageError
   }
 
   function assertUsable(): void {
-    if (disposed) misuse('capability runtime scope has been disposed')
-    if (busy.value) misuse('capability runtime action already in progress')
+    const isDisposed = disposed
+    if (isDisposed) misuse('capability runtime scope has been disposed')
+
+    const isActionInProgress = busy.value
+    if (isActionInProgress) misuse('capability runtime action already in progress')
   }
 
-  async function run(action: (signal: AbortSignal) => Promise<RuntimeStatus>): Promise<RuntimeStatus> {
+  function assertRequestable(): void {
+    const hasPendingPlan = pendingStatus(status.value) !== null
+    if (hasPendingPlan) misuse('resolve or reject the pending plan first')
+  }
+
+  function assertPending(message: string): void {
+    const hasNoPendingPlan = pendingStatus(status.value) === null
+    if (hasNoPendingPlan) misuse(message)
+  }
+
+  async function run(
+    action: (signal: AbortSignal) => Promise<RuntimeStatus>,
+  ): Promise<RuntimeStatus> {
     assertUsable()
-    const active = new AbortController()
-    controller = active
+
+    const actionController = new AbortController()
+    activeController = actionController
     busy.value = true
     error.value = null
+
     try {
-      const result = await action(active.signal)
-      if (!disposed) status.value = result
-      return result
+      const actionResult = await action(actionController.signal)
+      if (!disposed) status.value = actionResult
+
+      return actionResult
     } catch (cause) {
-      if (!disposed) error.value = cause instanceof Error ? cause : new Error(String(cause))
+      if (!disposed)
+        error.value = cause instanceof Error ? cause : new Error(String(cause))
+
       throw cause
     } finally {
-      if (controller === active) controller = null
-      if (!disposed) busy.value = false
+      const isCurrentAction = activeController === actionController
+      if (isCurrentAction) {
+        activeController = null
+        if (!disposed) busy.value = false
+      }
     }
+  }
+
+  async function request(instruction: string): Promise<RuntimeStatus> {
+    assertRequestable()
+
+    return run((signal) => runtime.request(instruction, signal))
+  }
+
+  async function confirm(): Promise<RuntimeStatus> {
+    assertPending('no pending plan to confirm')
+
+    return run((signal) => runtime.confirm(signal))
+  }
+
+  function reject(): RuntimeStatus {
+    assertUsable()
+    assertPending('no pending plan to reject')
+
+    error.value = null
+    const rejectionResult = runtime.reject()
+    status.value = rejectionResult
+
+    return rejectionResult
+  }
+
+  function cancel(): void {
+    if (disposed) misuse('capability runtime scope has been disposed')
+    activeController?.abort()
   }
 
   return {
@@ -81,25 +149,9 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
     pending,
     busy: shallowReadonly(busy),
     error: shallowReadonly(error),
-    async request(instruction) {
-      if (status.value?.status === 'pending') misuse('resolve or reject the pending plan first')
-      return run((signal) => runtime.request(instruction, signal))
-    },
-    async confirm() {
-      if (status.value?.status !== 'pending') misuse('no pending plan to confirm')
-      return run((signal) => runtime.confirm(signal))
-    },
-    reject() {
-      assertUsable()
-      if (status.value?.status !== 'pending') misuse('no pending plan to reject')
-      error.value = null
-      const result = runtime.reject()
-      status.value = result
-      return result
-    },
-    cancel() {
-      if (disposed) misuse('capability runtime scope has been disposed')
-      controller?.abort()
-    },
+    request,
+    confirm,
+    reject,
+    cancel,
   }
 }

@@ -2,61 +2,100 @@ import { MAX_RESPONSE_BYTES } from '../config/index.js'
 
 export class PlannerResponseTooLargeError extends Error {}
 
+const EXPECTED_CHOICE_COUNT = 1
+const FIRST_CHOICE_INDEX = 0
+const FIRST_RESPONSE_BYTE = 0
+
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-export async function readBounded(response: Response, signal: AbortSignal): Promise<Uint8Array> {
-  if (!response.body?.getReader) throw new Error("Planner response has no readable body");
-  const reader = response.body.getReader();
-  const cancel = () => { void reader.cancel().catch(() => {}); };
-  if (signal.aborted) cancel();
-  else signal.addEventListener("abort", cancel, { once: true });
-  const chunks: Uint8Array[] = [];
-  let total = 0;
+function completionContent(value: unknown): string {
+  const choices = isRecord(value) ? value.choices : undefined
+  const soleChoice =
+    Array.isArray(choices) && choices.length === EXPECTED_CHOICE_COUNT
+      ? choices[FIRST_CHOICE_INDEX]
+      : undefined
+
+  const message = isRecord(soleChoice) ? soleChoice.message : undefined
+  const isIncompleteCompletion =
+    !isRecord(soleChoice) ||
+    soleChoice.finish_reason !== 'stop' ||
+    !isRecord(message) ||
+    message.role !== 'assistant' ||
+    typeof message.content !== 'string' ||
+    !message.content.trim()
+
+  if (isIncompleteCompletion) {
+    throw new Error('Planner endpoint returned an incomplete completion')
+  }
+
+  // The named check above verifies this field before it reaches the caller.
+  return (message as { content: string }).content
+}
+
+export async function readBounded(
+  response: Response,
+  signal: AbortSignal,
+): Promise<Uint8Array> {
+  const hasNoReadableBody = !response.body?.getReader
+  if (hasNoReadableBody) throw new Error('Planner response has no readable body')
+
+  const reader = response.body.getReader()
+  const cancelReader = () => {
+    void reader.cancel().catch(() => {})
+  }
+
+  if (signal.aborted) cancelReader()
+  else signal.addEventListener('abort', cancelReader, { once: true })
+
+  const chunks: Uint8Array[] = []
+  let totalBytes = 0
+
   try {
     while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_RESPONSE_BYTES) throw new PlannerResponseTooLargeError();
-      chunks.push(value);
+      const { done, value } = await reader.read()
+      const hasReachedEndOfResponse = done
+      if (hasReachedEndOfResponse) break
+
+      totalBytes += value.byteLength
+      const exceedsResponseLimit = totalBytes > MAX_RESPONSE_BYTES
+      if (exceedsResponseLimit) throw new PlannerResponseTooLargeError()
+
+      chunks.push(value)
     }
   } catch (error) {
-    cancel();
-    throw error;
+    cancelReader()
+    throw error
   } finally {
-    signal.removeEventListener("abort", cancel);
-    reader.releaseLock();
+    signal.removeEventListener('abort', cancelReader)
+    reader.releaseLock()
   }
-  const result = new Uint8Array(total);
-  let offset = 0;
+
+  const responseBytes = new Uint8Array(totalBytes)
+  let offset = FIRST_RESPONSE_BYTE
+
   for (const chunk of chunks) {
-    result.set(chunk, offset);
-    offset += chunk.byteLength;
+    responseBytes.set(chunk, offset)
+    offset += chunk.byteLength
   }
-  return result;
+
+  return responseBytes
 }
 
 export function parseCompletion(bytes: Uint8Array): unknown {
-  let completion: unknown;
+  let completion: unknown
   try {
-    completion = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    completion = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
-    throw new Error("Planner endpoint returned invalid JSON");
+    throw new Error('Planner endpoint returned invalid JSON')
   }
-  const choices = isRecord(completion) ? completion.choices : undefined;
-  if (!Array.isArray(choices) || choices.length !== 1 ||
-      !isRecord(choices[0]) || choices[0].finish_reason !== "stop" ||
-      !isRecord(choices[0].message) ||
-      choices[0].message.role !== "assistant" ||
-      typeof choices[0].message.content !== "string" ||
-      !choices[0].message.content.trim()) {
-    throw new Error("Planner endpoint returned an incomplete completion");
-  }
+
+  const content = completionContent(completion)
+
   try {
-    return JSON.parse(choices[0].message.content);
+    return JSON.parse(content)
   } catch {
-    throw new Error("Planner endpoint returned invalid proposal JSON");
+    throw new Error('Planner endpoint returned invalid proposal JSON')
   }
 }
