@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process'
 const root = new URL('../', import.meta.url)
 const directory = mkdtempSync(join(tmpdir(), 'aireachable-rc-'))
 const names = ['core', 'provider-openai-compatible', 'vue']
-const expectedVersions = { core: '0.2.0', 'provider-openai-compatible': '0.1.0', vue: '0.2.0' }
+const expectedVersions = { core: '0.2.0', 'provider-openai-compatible': '0.2.0', vue: '0.2.0' }
 const archives = []
 
 for (const name of names) {

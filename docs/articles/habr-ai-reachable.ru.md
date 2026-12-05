@@ -170,4 +170,4 @@ console.log(state.openedId, state.archived) // 'n1', false
 
 Именно эта граница была для меня главной. LLM строит план, но не получает доступ к произвольной функции приложения. Пользователь подтверждает существенные изменения, а приложение не перекладывает на модель ни проверку прав, ни ответственность за результат.
 
-Код сценария с заметкой и тесты отзыва прав и невалидных аргументов — в [examples/desk](https://github.com/pavel-up-lab/AIReachable/tree/main/examples/desk). Работающий пример с таблицей — в [apps/playground](https://github.com/pavel-up-lab/AIReachable/tree/main/apps/playground). Версии пакетов: `@aireachable/core@0.2.0`, `@aireachable/vue@0.2.0`, `@aireachable/provider-openai-compatible@0.1.0`.
+Код сценария с заметкой и тесты отзыва прав и невалидных аргументов — в [examples/desk](https://github.com/pavel-up-lab/AIReachable/tree/main/examples/desk). Работающий пример с таблицей — в [apps/playground](https://github.com/pavel-up-lab/AIReachable/tree/main/apps/playground). Опубликованы `@aireachable/core@0.2.0` и `@aireachable/vue@0.2.0`; провайдер `@aireachable/provider-openai-compatible@0.2.0` подготовлен к публикации.

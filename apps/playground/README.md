@@ -12,7 +12,7 @@ The optional assistant proposes only registered application functions: navigate,
 
 From the repository root, run `corepack pnpm install` and `corepack pnpm playground`. You can create, edit, search and delete records **without a model server**. To use the assistant, enter the **absolute HTTP(S) API base URL** and **model name** in the form above the workspace (e.g. `http://127.0.0.1:8080/v1` for a local OpenAI-compatible Chat Completions server). The provider appends `/chat/completions`; do not enter the full completions route. Nothing is sent to the endpoint until you submit a request to the assistant. The endpoint and model are kept in page memory only and are cleared on reload.
 
-The **Plan format** selector defaults to Standard JSON. Compact indices is an opt-in provider format: model replies use `{"steps":[[index,{"field":"value"}]]}`; the provider expands them before the core processes the plan. Names and values of registered capabilities do not change. This provider option is not yet published to npm.
+The **Plan format** selector defaults to Standard JSON. Compact indices is an opt-in provider format: model replies use `{"steps":[[index,{"field":"value"}]]}`; the provider expands them before the core processes the plan. Names and values of registered capabilities do not change. The option is available in provider `0.2.0`.
 
 After **Plan & run**, the progress panel reports browser-measured time from the button handler to the resulting status. This includes model planning and automatic actions, but not setting up the model, entering the prompt, browser automation, or later human approvals. Check the completed steps and final table when comparing formats; repeated runs are needed to judge performance.
 

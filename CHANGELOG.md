@@ -6,6 +6,8 @@ changes may require a new minor release. The initial `0.1.0` packages have been 
 
 ## Unreleased
 
+## 0.2.0 — OpenAI-compatible provider (prepared)
+
 - Add an optional compact indexed-plan wire format to the OpenAI-compatible
   provider. The provider expands request-local indices into canonical plans
   before handing them to the unchanged core. The published default format

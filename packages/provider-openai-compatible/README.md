@@ -4,7 +4,7 @@
 
 Optional HTTP implementation of AIReachable's `Planner` contract. Your application selects an OpenAI-compatible **Chat Completions** endpoint and model; this adapter requests a JSON plan, never executes functions. Pass it as `planner` to `@aireachable/core`, which treats the response as untrusted.
 
-> Version `0.1.0` is published. The optional compact protocol described below is an **unreleased local change**; it requires a future provider version. This is a self-contained package reference; the repository's `docs/guide.md` walks through full application integration.
+> Version `0.2.0` includes the optional compact protocol described below. This is a self-contained package reference; the repository's `docs/guide.md` walks through full application integration.
 
 ## Configure in your application
 
@@ -16,7 +16,7 @@ const planner = createOpenAICompatibleProvider({
   baseUrl: '/api/llm/v1', // Application-owned same-origin proxy.
   model: 'your-model-name',
   timeoutMs: 30_000, // Optional; also the default.
-  // protocol: 'compact', // Unreleased opt-in; default 'standard'.
+  protocol: 'compact', // Optional; default 'standard'.
 })
 
 const runtime = new CapabilityRuntime({
@@ -40,7 +40,7 @@ For no suitable action it requests `{"steps":[]}`. The user message content is a
 
 The adapter requires HTTP `200`, JSON content type and **one** choice with `finish_reason: "stop"` and `message.role: "assistant"` containing a nonempty JSON string. It parses that string and returns `unknown`. It does **not** use OpenAI tool/function calling, validate capability names or authorize an action; the core must do that. Provider transport/format failures reject `propose()`; when used through core they produce `planner_error`, with no model or server error body exposed to the UI.
 
-### Optional compact plan format (unreleased)
+### Optional compact plan format
 
 `protocol: 'compact'` asks the model for `{"steps":[[index, args]]}` rather than repeated capability names. Indices are zero-based and refer **only to the catalog in that planning request**. For example, with catalog `[[0,"theme.set",...],[1,"layout.setColumns",...]]`, a response of `{"steps":[[0,{"value":"dark"}],[1,{"count":2}]]}` is reconstructed as:
 

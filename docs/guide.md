@@ -2,7 +2,7 @@
 
 # Integrating AIReachable
 
-> `@aireachable/core` and `@aireachable/vue` are published at `0.2.0`; the OpenAI-compatible provider remains at `0.1.0`. The AIReachable brand has not been legally cleared. Examples run in this workspace; requires Node.js 22.
+> `@aireachable/core` and `@aireachable/vue` are published at `0.2.0`; OpenAI-compatible provider `0.2.0` is prepared for publication. The AIReachable brand has not been legally cleared. Examples run in this workspace; requires Node.js 22.
 
 AIReachable has three optional layers: [core](../packages/core/README.md) runs registered functions and validates proposals; the [OpenAI-compatible provider](../packages/provider-openai-compatible/README.md) is one implementation of the planner interface; the [Vue adapter](../packages/vue/README.md) mirrors status as reactive refs. Your application owns state, routing, network effects, permissions and the model endpoint. There is no DOM discovery, model server or backend inside the library.
 

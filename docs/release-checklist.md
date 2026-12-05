@@ -4,13 +4,13 @@
 
 The workspace includes published packages, but it is not a
 production-backed application. Core and Vue `0.2.0` are published;
-the OpenAI-compatible provider remains at `0.1.0`. For future releases,
+the OpenAI-compatible provider `0.2.0` is prepared for publication. For future releases,
 do not equate working tarballs with permission to publish.
 MIT licensing and copyright (2026 Pavel Poroshin) are included in each
 library archive. The repository URL is verified as
 `https://github.com/pavel-up-lab/AIReachable`; npm account `pavel_poroshin`
-owns the `@aireachable` organization. The OpenAI-compatible provider stays at
-its published `0.1.0` version.
+owns the `@aireachable` organization. Provider `0.2.0` is prepared, not yet
+published.
 
 ## Reproducible checks
 
