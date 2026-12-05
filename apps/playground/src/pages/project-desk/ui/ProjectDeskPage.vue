@@ -15,6 +15,7 @@ const { t } = useI18n({ useScope: 'global' })
 const statusLabel = (value: ProjectStatus) => t(value === 'Planning' ? 'planning' : value === 'Done' ? 'done' : 'inProgress')
 const statuses: ProjectStatus[] = ['Planning', 'In progress', 'Done']
 const prompt = ref(t('samplePrompt'))
+const elapsedMs = ref<number | null>(null)
 type Assistant = ReturnType<typeof useAssistant>
 const assistant = shallowRef<Assistant | null>(null)
 watch(() => props.runtimeOptions, (options, _, onCleanup) => {
@@ -25,6 +26,7 @@ watch(() => props.runtimeOptions, (options, _, onCleanup) => {
   const scope = effectScope()
   const instance = scope.run(() => useAssistant(options))!
   assistant.value = instance
+  elapsedMs.value = null
   onCleanup(() => {
     instance.cancel()
     scope.stop()
@@ -101,7 +103,13 @@ async function requestPlan(): Promise<void> {
   if (!assistant.value) return
   showStatus.value = true
   noticeKey.value = ''
+  elapsedMs.value = null
+  const startedAt = performance.now()
   try { await assistant.value.request(prompt.value) } catch { /* Exposed by the composable. */ }
+  finally {
+    // Excludes browser automation and setup; includes planning and automatic execution.
+    elapsedMs.value = performance.now() - startedAt
+  }
 }
 
 async function confirmPlan(): Promise<void> {
@@ -119,6 +127,7 @@ function reset(): void {
   formOpen.value = false
   deleteTarget.value = null
   showStatus.value = false
+  elapsedMs.value = null
   noticeKey.value = 'restored'
 }
 </script>
@@ -200,6 +209,7 @@ function reset(): void {
           <ul class="capabilities"><li v-for="capability in runtimeOptions?.capabilities ?? []" :key="capability.name"><code>{{ capability.name }}</code><span>{{ t(capability.confirmation === 'none' ? 'automatic' : 'confirm') }}</span></li></ul>
           <div class="divider"></div>
           <h3>{{ t('progress') }}</h3>
+          <p v-if="elapsedMs !== null" class="status" role="status">{{ t('elapsedTime', { seconds: (elapsedMs / 1000).toFixed(2) }) }}</p>
           <p v-if="!result" class="muted">{{ t('noPlan') }}</p>
           <template v-else>
             <p class="status">{{ t('status') }}: <strong>{{ result.status }}</strong> · {{ t('completedCount', { count: result.completed.length }) }}</p>

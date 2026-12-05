@@ -6,6 +6,11 @@ changes may require a new minor release. The initial `0.1.0` packages have been 
 
 ## Unreleased
 
+- Add an optional compact indexed-plan wire format to the OpenAI-compatible
+  provider. The provider expands request-local indices into canonical plans
+  before handing them to the unchanged core. The published default format
+  remains unchanged; playground exposes the opt-in switch.
+
 ## 0.2.0 — core and Vue (published)
 
 - Added optional positional `defineCapability` and `createCapabilityBuilder` helpers

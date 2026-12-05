@@ -45,6 +45,62 @@ test("sends a bounded-token JSON planning prompt to the configured endpoint with
   assert.deepEqual(JSON.parse(body.messages[1].content), request);
 });
 
+test("compact protocol maps request-local indices to canonical core plans", async () => {
+  const capabilities = [
+    { name: "theme.set", description: "Theme", parameters: { type: "object", properties: { value: { type: "string" } } } },
+    { name: "layout.setColumns", description: "Columns", parameters: { type: "object", properties: { count: { type: "integer" } } } },
+  ];
+  const calls = [];
+  const instance = provider(async (...args) => {
+    calls.push(args);
+    return completion('{"steps":[[0,{"value":"dark"}],[1,{"count":2}]]}');
+  }, { protocol: "compact" });
+  assert.deepEqual(await instance.propose({ ...request, capabilities }), {
+    steps: [
+      { capability: "theme.set", args: { value: "dark" } },
+      { capability: "layout.setColumns", args: { count: 2 } },
+    ],
+  });
+  const body = JSON.parse(calls[0][1].body);
+  assert.match(body.messages[0].content, /zero-based integer/);
+  const catalog = JSON.parse(body.messages[1].content).capabilities;
+  assert.deepEqual(catalog, capabilities.map(({ name, description, parameters }, index) =>
+    [index, name, description, parameters]));
+
+  const otherOrder = [capabilities[1], capabilities[0]];
+  assert.deepEqual(await provider(async () =>
+    completion('{"steps":[[0,{"count":2}]]}'), { protocol: "compact" })
+    .propose({ ...request, capabilities: otherOrder }), {
+    steps: [{ capability: "layout.setColumns", args: { count: 2 } }],
+  });
+  assert.deepEqual(await provider(async () =>
+    completion('{"steps":[]}'), { protocol: "compact" }).propose(request), { steps: [] });
+});
+
+test("compact protocol rejects malformed indices, tuples and non-object args", async () => {
+  for (const raw of [
+    '[[0,{"id":"example"}]]', '{"steps":[["0",{"id":"example"}]]}',
+    '{"steps":[[-1,{}]]}', '{"steps":[[1,{}]]}', '{"steps":[[0.5,{}]]}',
+    '{"steps":[[0,"example"]]}', '{"steps":[[0,null]]}', '{"steps":[[0,[]]]}',
+    '{"steps":[[0,{},"extra"]]}', '{"steps":[[0]]}', '{"steps":[[0,{}]],"extra":1}',
+    '{"steps":{}}',
+  ]) {
+    await assert.rejects(provider(async () => completion(raw), { protocol: "compact" }).propose(request),
+      /^Error: Planner endpoint returned invalid compact plan$/);
+  }
+  await assert.rejects(provider(async () =>
+    completion(JSON.stringify({ steps: Array.from({ length: 17 }, () => [0, {}]) })),
+    { protocol: "compact" }).propose(request), /invalid compact plan/);
+  assert.throws(() => provider(() => completion(), { protocol: "unknown" }), /protocol/);
+});
+
+test("compact decoder does not validate capability-specific argument values", async () => {
+  const result = await provider(async () =>
+    completion('{"steps":[[0,{"id":"wrong","extra":true}]]}'), { protocol: "compact" }).propose(request);
+  assert.deepEqual(result, { steps: [{ capability: "open", args: { id: "wrong", extra: true } }] });
+  // The host runtime's schema.parse remains the authoritative argument check.
+});
+
 test("accepts absolute HTTP(S) prefixes and rejects malformed or unsafe URLs", async () => {
   for (const baseUrl of ["https://model.example/v1/", "http://localhost:9000/v1"]) {
     let endpoint;

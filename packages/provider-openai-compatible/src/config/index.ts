@@ -4,6 +4,8 @@ export interface OpenAICompatibleProviderOptions {
   model: string;
   fetch?: typeof globalThis.fetch;
   timeoutMs?: number;
+  /** Opt-in indexed action names on the model wire; args remain JSON objects. */
+  protocol?: "standard" | "compact";
 }
 
 export interface PlanRequest {

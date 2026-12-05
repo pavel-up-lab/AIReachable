@@ -6,6 +6,7 @@ import type {
 } from '../config/index.js';
 import { buildRequestBody } from './request.js';
 import { parseCompletion, PlannerResponseTooLargeError, readBounded } from './response.js';
+import { expandCompactPlan } from './compact.js';
 
 /**
  * An HTTP-only adapter. Its output is never authority to call a capability:
@@ -19,12 +20,16 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleProvider
   if (options.fetch !== undefined && typeof options.fetch !== "function") {
     throw new TypeError("fetch must be a function");
   }
+  if (options.protocol !== undefined && !["standard", "compact"].includes(options.protocol)) {
+    throw new TypeError("protocol must be standard or compact");
+  }
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
     throw new TypeError("timeoutMs must be a positive integer");
   }
 
   const model = options.model;
+  const protocol = options.protocol ?? "standard";
   const fetchImpl = options.fetch ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") {
     throw new TypeError("A fetch implementation is required");
@@ -32,7 +37,7 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleProvider
 
   return {
     async propose(request: PlanRequest): Promise<unknown> {
-      const body = buildRequestBody(model, request);
+      const body = buildRequestBody(model, request, protocol);
 
       const controller = new AbortController();
       let abortReason;
@@ -79,7 +84,8 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleProvider
           readBounded(response, controller.signal),
           aborted,
         ]);
-        return parseCompletion(bytes);
+        const proposal = parseCompletion(bytes);
+        return protocol === "compact" ? expandCompactPlan(proposal, request.capabilities) : proposal;
       } catch (error) {
         if (abortReason) throw new Error(abortReason);
         if (error instanceof PlannerResponseTooLargeError) {
@@ -102,4 +108,5 @@ const SAFE_ERRORS = new Set([
   "Planner endpoint returned invalid JSON",
   "Planner endpoint returned an incomplete completion",
   "Planner endpoint returned invalid proposal JSON",
+  "Planner endpoint returned invalid compact plan",
 ]);

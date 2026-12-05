@@ -16,23 +16,27 @@ watch(locale, (value) => { document.documentElement.lang = value }, { immediate:
 
 const endpoint = ref('')
 const model = ref('')
+const protocol = ref<'standard' | 'compact'>('standard')
 const modelOptions = ref<ReturnType<typeof createPlaygroundOptions> | null>(null)
 const modelError = ref('')
 const modelBusy = ref(false)
 const activeEndpoint = ref('')
 const activeModel = ref('')
+const activeProtocol = ref<'standard' | 'compact'>('standard')
 const modelConfigured = computed(() => modelOptions.value !== null)
 const modelChanged = computed(() =>
   modelConfigured.value &&
-  (endpoint.value.trim() !== activeEndpoint.value || model.value.trim() !== activeModel.value))
+  (endpoint.value.trim() !== activeEndpoint.value || model.value.trim() !== activeModel.value ||
+    protocol.value !== activeProtocol.value))
 
 function connect(): void {
   if (modelBusy.value) return
   try {
-    const config = getModelConfig(endpoint.value, model.value)
+    const config = { ...getModelConfig(endpoint.value, model.value), protocol: protocol.value }
     modelOptions.value = createPlaygroundOptions(capabilities, config)
     activeEndpoint.value = config.baseUrl
     activeModel.value = config.model
+    activeProtocol.value = protocol.value
     modelError.value = ''
   } catch {
     modelError.value = t('modelConfigError')
@@ -44,6 +48,7 @@ function disconnect(): void {
   modelOptions.value = null
   activeEndpoint.value = ''
   activeModel.value = ''
+  activeProtocol.value = protocol.value
   modelError.value = ''
 }
 </script>
@@ -79,6 +84,12 @@ function disconnect(): void {
           <label for="model-name">{{ t('modelName') }}
             <input id="model-name" v-model="model" type="text" required :disabled="modelBusy"
               autocomplete="off" spellcheck="false" :placeholder="t('modelNamePlaceholder')" />
+          </label>
+          <label for="model-protocol">{{ t('modelProtocol') }}
+            <select id="model-protocol" v-model="protocol" :disabled="modelBusy">
+              <option value="standard">{{ t('protocolStandard') }}</option>
+              <option value="compact">{{ t('protocolCompact') }}</option>
+            </select>
           </label>
           <div class="actions model-setup-actions">
             <button type="submit" class="primary" :disabled="modelBusy || (modelConfigured && !modelChanged)">{{ t(modelConfigured ? 'updateModel' : 'connectModel') }}</button>

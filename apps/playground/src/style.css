@@ -93,9 +93,9 @@ code { font-size: 11px; background: #f4f4fb; padding: 4px 6px; border-radius: 5p
 .model-setup-heading .hint { margin: 7px 0 0; }
 .connection-state { color: #858b9d; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .connection-state.connected { color: #338657; }
-.model-setup-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: end; gap: 14px; margin-top: 18px; }
+.model-setup-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr) minmax(145px, .7fr) auto; align-items: end; gap: 14px; margin-top: 18px; }
 .model-setup-fields label { font-size: 12px; font-weight: 650; min-width: 0; }
-.model-setup-fields input { display: block; margin-top: 8px; }
+.model-setup-fields input, .model-setup-fields select { display: block; margin-top: 8px; }
 .model-setup-actions { padding-bottom: 1px; }
 .model-setup-warning { margin: 14px 0 0; }
 .demo-app { color: #202538; }
