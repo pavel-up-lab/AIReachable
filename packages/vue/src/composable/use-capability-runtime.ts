@@ -41,21 +41,21 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
   const busy = shallowRef(false)
   const error = shallowRef<Error | null>(null)
   let disposed = false
-  let controller: AbortController | null = null
+  let activeController: AbortController | null = null
 
   if (getCurrentScope()) {
     onScopeDispose(() => {
       disposed = true
-      controller?.abort()
-      controller = null
+      activeController?.abort()
+      activeController = null
       busy.value = false
     })
   }
 
   function misuse(message: string): never {
-    const failure = new CapabilityRuntimeUsageError(message)
-    if (!disposed) error.value = failure
-    throw failure
+    const usageError = new CapabilityRuntimeUsageError(message)
+    if (!disposed) error.value = usageError
+    throw usageError
   }
 
   function assertUsable(): void {
@@ -73,20 +73,20 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
 
   async function run(action: (signal: AbortSignal) => Promise<RuntimeStatus>): Promise<RuntimeStatus> {
     assertUsable()
-    const active = new AbortController()
-    controller = active
+    const actionController = new AbortController()
+    activeController = actionController
     busy.value = true
     error.value = null
     try {
-      const result = await action(active.signal)
-      if (!disposed) status.value = result
-      return result
+      const actionResult = await action(actionController.signal)
+      if (!disposed) status.value = actionResult
+      return actionResult
     } catch (cause) {
       if (!disposed) error.value = cause instanceof Error ? cause : new Error(String(cause))
       throw cause
     } finally {
-      if (controller === active) {
-        controller = null
+      if (activeController === actionController) {
+        activeController = null
         if (!disposed) busy.value = false
       }
     }
@@ -106,14 +106,14 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
     assertUsable()
     assertPending('no pending plan to reject')
     error.value = null
-    const result = runtime.reject()
-    status.value = result
-    return result
+    const rejectionResult = runtime.reject()
+    status.value = rejectionResult
+    return rejectionResult
   }
 
   function cancel(): void {
     if (disposed) misuse('capability runtime scope has been disposed')
-    controller?.abort()
+    activeController?.abort()
   }
 
   return {

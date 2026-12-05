@@ -32,20 +32,24 @@ export function progress(status: RuntimeStatus): {
 /** UI-ready plan progress without exposing model arguments or promising rollback. */
 export function summarizePlan(status: RuntimeStatus): PlanSummary {
   const completed = status.completed.map(({ index, step }) => ({ index, capability: step.capability }))
-  const current = status.status === 'pending'
-    ? { index: status.pending.index, capability: status.pending.step.capability, state: 'pending' as const }
-    : status.status === 'failed'
-      ? {
-          index: status.failed.index, capability: status.failed.step.capability,
-          state: 'failed' as const, reason: status.failed.reason,
-          outcomeUnknown: status.failed.outcomeUnknown,
-        }
-      : status.status === 'rejected'
-        ? { index: status.declined.index, capability: status.declined.step.capability, state: 'rejected' as const }
-        : null
+  let current: PlanSummary['current'] = null
+  if (status.status === 'pending') {
+    current = { index: status.pending.index, capability: status.pending.step.capability, state: 'pending' }
+  } else if (status.status === 'failed') {
+    current = {
+      index: status.failed.index,
+      capability: status.failed.step.capability,
+      state: 'failed',
+      reason: status.failed.reason,
+      outcomeUnknown: status.failed.outcomeUnknown,
+    }
+  } else if (status.status === 'rejected') {
+    current = { index: status.declined.index, capability: status.declined.step.capability, state: 'rejected' }
+  }
   // `unattempted` includes the current step for pending/rejected, but excludes it for failed.
+  const firstRemainingIndex = status.status === 'pending' || status.status === 'rejected' ? 1 : 0
   const remaining = status.unattempted
-    .slice(status.status === 'pending' || status.status === 'rejected' ? 1 : 0)
+    .slice(firstRemainingIndex)
     .map((step) => ({ capability: step.capability }))
   return { status: status.status, completed, current, remaining }
 }

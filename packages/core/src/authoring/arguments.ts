@@ -17,8 +17,10 @@ export type ArgumentValues<S extends ArgumentShape> = { [K in keyof S]: Value<S[
 
 const MAX_SHAPE_DEPTH = 16
 const MAX_SHAPE_NODES = 1024
-type Budget = { nodes: number; active: Set<object> }
-const own = (value: object, key: string) => Object.prototype.hasOwnProperty.call(value, key)
+const FIELD_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]*$/
+const FIELD_TYPES = ['string', 'boolean', 'integer', 'object', 'array']
+type ShapeBudget = { nodes: number; active: Set<object> }
+const hasOwn = (value: object, key: string) => Object.prototype.hasOwnProperty.call(value, key)
 
 function record(value: unknown, path: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
@@ -28,17 +30,17 @@ function record(value: unknown, path: string): Record<string, unknown> {
   return value as Record<string, unknown>
 }
 
-function visit(value: object, path: string, depth: number, budget: Budget): void {
+function visit(value: object, path: string, depth: number, budget: ShapeBudget): void {
   if (depth > MAX_SHAPE_DEPTH) throw new TypeError(`${path}: shape depth limit`)
   if (++budget.nodes > MAX_SHAPE_NODES) throw new TypeError(`${path}: shape size limit`)
   if (budget.active.has(value)) throw new TypeError(`${path}: cyclic argument shape`)
   budget.active.add(value)
 }
 
-function options(field: Record<string, unknown>, path: string, allowed: string[]): void {
+function options(field: Record<string, unknown>, path: string, allowedOptions: string[]): void {
   for (const key of Reflect.ownKeys(field)) {
-    if (typeof key !== 'string' || !allowed.includes(key) || !own(field, key) ||
-        !own(Object.getOwnPropertyDescriptor(field, key) ?? {}, 'value')) {
+    if (typeof key !== 'string' || !allowedOptions.includes(key) || !hasOwn(field, key) ||
+        !hasOwn(Object.getOwnPropertyDescriptor(field, key) ?? {}, 'value')) {
       throw new TypeError(`${path}.${String(key)}: unsupported option`)
     }
   }
@@ -50,7 +52,7 @@ function nonnegative(value: unknown, path: string): void {
   }
 }
 
-function boundedInteger(field: Record<string, unknown>, path: string): Record<string, unknown> {
+function integerSchema(field: Record<string, unknown>, path: string): Record<string, unknown> {
   options(field, path, ['type', 'minimum', 'maximum'])
   for (const bound of ['minimum', 'maximum'] as const) {
     if (field[bound] !== undefined && !Number.isSafeInteger(field[bound])) {
@@ -61,31 +63,36 @@ function boundedInteger(field: Record<string, unknown>, path: string): Record<st
       (field.minimum as number) > (field.maximum as number)) {
     throw new TypeError(`${path}.minimum: cannot exceed maximum`)
   }
-  return { type: 'integer',
+  return {
+    type: 'integer',
     ...(field.minimum === undefined ? {} : { minimum: field.minimum }),
-    ...(field.maximum === undefined ? {} : { maximum: field.maximum }) }
+    ...(field.maximum === undefined ? {} : { maximum: field.maximum }),
+  }
 }
 
-function arraySchema(field: Record<string, unknown>, path: string, depth: number, budget: Budget): Record<string, unknown> {
+function arraySchema(field: Record<string, unknown>, path: string, depth: number, budget: ShapeBudget): Record<string, unknown> {
   options(field, path, ['type', 'items', 'minItems', 'maxItems'])
-  if (!own(field, 'items')) throw new TypeError(`${path}.items: required`)
+  if (!hasOwn(field, 'items')) throw new TypeError(`${path}.items: required`)
   nonnegative(field.minItems, `${path}.minItems`)
   nonnegative(field.maxItems, `${path}.maxItems`)
   if (field.minItems !== undefined && field.maxItems !== undefined &&
       (field.minItems as number) > (field.maxItems as number)) {
     throw new TypeError(`${path}.minItems: cannot exceed maxItems`)
   }
-  return { type: 'array', items: fieldSchema(field.items, `${path}.items`, depth + 1, budget),
+  return {
+    type: 'array',
+    items: fieldSchema(field.items, `${path}.items`, depth + 1, budget),
     ...(field.minItems === undefined ? {} : { minItems: field.minItems }),
-    ...(field.maxItems === undefined ? {} : { maxItems: field.maxItems }) }
+    ...(field.maxItems === undefined ? {} : { maxItems: field.maxItems }),
+  }
 }
 
-function fieldSchema(input: unknown, path: string, depth: number, budget: Budget): Record<string, unknown> {
+function fieldSchema(input: unknown, path: string, depth: number, budget: ShapeBudget): Record<string, unknown> {
   const field = record(input, path)
   visit(field, path, depth, budget)
   try {
     const type = field.type
-    if (!['string', 'boolean', 'integer', 'object', 'array'].includes(type as string)) {
+    if (!FIELD_TYPES.includes(type as string)) {
       throw new TypeError(`${path}.type: expected string, boolean, integer, object or array`)
     }
     if (type === 'string') {
@@ -97,10 +104,10 @@ function fieldSchema(input: unknown, path: string, depth: number, budget: Budget
       options(field, path, ['type'])
       return { type }
     }
-    if (type === 'integer') return boundedInteger(field, path)
+    if (type === 'integer') return integerSchema(field, path)
     if (type === 'object') {
       options(field, path, ['type', 'properties'])
-      if (!own(field, 'properties')) throw new TypeError(`${path}.properties: required`)
+      if (!hasOwn(field, 'properties')) throw new TypeError(`${path}.properties: required`)
       return objectSchema(field.properties, `${path}.properties`, depth + 1, budget)
     }
     return arraySchema(field, path, depth, budget)
@@ -109,21 +116,21 @@ function fieldSchema(input: unknown, path: string, depth: number, budget: Budget
   }
 }
 
-function objectSchema(input: unknown, path: string, depth: number, budget: Budget): Record<string, unknown> {
+function objectSchema(input: unknown, path: string, depth: number, budget: ShapeBudget): Record<string, unknown> {
   const shape = record(input, path)
   visit(shape, path, depth, budget)
   try {
-    const names = Reflect.ownKeys(shape)
-    if (!names.length) throw new TypeError(`${path}: at least one field is required`)
+    const fieldNames = Reflect.ownKeys(shape)
+    if (!fieldNames.length) throw new TypeError(`${path}: at least one field is required`)
     const properties: Record<string, unknown> = Object.create(null)
-    for (const name of names) {
-      if (typeof name !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_]*$/.test(name) ||
+    for (const name of fieldNames) {
+      if (typeof name !== 'string' || !FIELD_NAME_PATTERN.test(name) ||
           forbidden.has(name)) throw new TypeError(`${path}.${String(name)}: invalid field name`)
       const descriptor = Object.getOwnPropertyDescriptor(shape, name)
-      if (!descriptor || !own(descriptor, 'value')) throw new TypeError(`${path}.${name}: expected a data field`)
+      if (!descriptor || !hasOwn(descriptor, 'value')) throw new TypeError(`${path}.${name}: expected a data field`)
       properties[name] = fieldSchema(descriptor.value, `${path}.${name}`, depth + 1, budget)
     }
-    return { type: 'object', additionalProperties: false, required: names, properties }
+    return { type: 'object', additionalProperties: false, required: fieldNames, properties }
   } finally {
     budget.active.delete(shape)
   }
@@ -131,10 +138,10 @@ function objectSchema(input: unknown, path: string, depth: number, budget: Budge
 
 function validObject(value: unknown, definition: Record<string, unknown>): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const names = definition.required as string[]
+  const requiredNames = definition.required as string[]
   const properties = definition.properties as Record<string, Record<string, unknown>>
-  return Object.keys(value).length === names.length &&
-    names.every((name) => own(value, name) &&
+  return Object.keys(value).length === requiredNames.length &&
+    requiredNames.every((name) => hasOwn(value, name) &&
       validate((value as Record<string, unknown>)[name], properties[name]!))
 }
 

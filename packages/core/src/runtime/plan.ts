@@ -14,19 +14,21 @@ export function failure(
   completed: CompletedStep[],
   reason: FailedReason,
 ): RuntimeStatus {
+  const failedStep = steps[index]!
   return {
     status: 'failed',
     completed,
-    failed: { index, step: steps[index]!, reason, outcomeUnknown: reason === 'execution_error' },
+    failed: { index, step: failedStep, reason, outcomeUnknown: reason === 'execution_error' },
     unattempted: steps.slice(index + 1),
   }
 }
 
 export function rejection(steps: Step[], index: number, completed: CompletedStep[]): RuntimeStatus {
+  const declinedStep = steps[index]!
   return {
     status: 'rejected',
     completed,
-    declined: { index, step: steps[index]! },
+    declined: { index, step: declinedStep },
     unattempted: steps.slice(index),
   }
 }
@@ -37,10 +39,11 @@ export function confirmation(
   completed: CompletedStep[],
   effect: Capability['effect'],
 ): RuntimeStatus {
+  const stepAwaitingConfirmation = steps[index]!
   return {
     status: 'pending',
     completed,
-    pending: { index, step: steps[index]! },
+    pending: { index, step: stepAwaitingConfirmation },
     effect,
     plan: steps.slice(),
     unattempted: steps.slice(index),
@@ -52,16 +55,16 @@ export function completedResult(completed: CompletedStep[]): RuntimeStatus {
 }
 
 export function plannerCapabilities(guidance: PlanRequest['capabilities']): PlanRequest['capabilities'] {
-  return guidance.map(({ name, description, parameters }) => ({
-    name,
-    description,
-    ...(parameters === undefined ? {} : { parameters: safeData(parameters) }),
+  return guidance.map((capability) => ({
+    name: capability.name,
+    description: capability.description,
+    ...(capability.parameters === undefined ? {} : { parameters: safeData(capability.parameters) }),
   }))
 }
 
 /** Revalidate the original data after parsing: schemas may transform or drop fields. */
 export function parseStepArguments(capability: Capability<unknown>, step: Step): unknown {
-  const parsed = safeData(capability.schema.parse(safeData(step.args)))
-  if (JSON.stringify(parsed) !== JSON.stringify(step.args)) throw new Error('invalid arguments')
-  return parsed
+  const parsedArguments = safeData(capability.schema.parse(safeData(step.args)))
+  if (JSON.stringify(parsedArguments) !== JSON.stringify(step.args)) throw new Error('invalid arguments')
+  return parsedArguments
 }

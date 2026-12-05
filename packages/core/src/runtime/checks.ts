@@ -11,21 +11,21 @@ type CheckResult =
  */
 export async function checkStep(
   capability: Capability<unknown>,
-  args: unknown,
+  argumentsToCheck: unknown,
   getContext: () => unknown,
   onCheck: () => void,
 ): Promise<CheckResult> {
   try {
     onCheck()
-    const context = snapshot(getContext())
-    if (capability.available && await capability.available(safeData(args)) !== true) {
+    const contextBeforeChecks = snapshot(getContext())
+    if (capability.available && await capability.available(safeData(argumentsToCheck)) !== true) {
       return { reason: 'unavailable' }
     }
-    if (capability.authorize && await capability.authorize(safeData(args)) !== true) {
+    if (capability.authorize && await capability.authorize(safeData(argumentsToCheck)) !== true) {
       return { reason: 'denied' }
     }
-    if (snapshot(getContext()) !== context) return { reason: 'stale' }
-    return { context }
+    if (snapshot(getContext()) !== contextBeforeChecks) return { reason: 'stale' }
+    return { context: contextBeforeChecks }
   } catch {
     return { reason: 'check_error' }
   }

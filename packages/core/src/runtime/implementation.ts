@@ -8,11 +8,19 @@ import {
 import { checkStep } from './checks.js'
 
 const encoder = new TextEncoder()
+const MAX_INSTRUCTION_BYTES = 4096
+
+type PendingPlan = {
+  steps: Step[]
+  index: number
+  completed: CompletedStep[]
+  context: string
+}
 
 export class CapabilityRuntime {
   private readonly registry: Map<string, Capability<unknown>>
   private readonly guidance: PlanRequest['capabilities']
-  private pending?: { steps: Step[]; index: number; completed: CompletedStep[]; context: string }
+  private pending?: PendingPlan
   private busy = false
 
   constructor(private readonly options: RuntimeOptions) {
@@ -26,34 +34,35 @@ export class CapabilityRuntime {
   }
 
   private result(status: RuntimeStatus): RuntimeStatus {
-    const result = publicStatus(status)
-    this.emit({ type: 'result', status: result.status, completedCount: result.completed.length })
-    return result
+    const publicResult = publicStatus(status)
+    this.emit({ type: 'result', status: publicResult.status, completedCount: publicResult.completed.length })
+    return publicResult
   }
 
   async request(instruction: string, signal?: AbortSignal): Promise<RuntimeStatus> {
     if (this.busy || this.pending) throw new Error('runtime busy: resolve or reject pending plan first')
-    if (typeof instruction !== 'string' || !instruction.trim() || encoder.encode(instruction).length > 4096) {
+    if (typeof instruction !== 'string' || !instruction.trim() ||
+        encoder.encode(instruction).length > MAX_INSTRUCTION_BYTES) {
       return this.result(emptyResult('invalid_plan'))
     }
     this.busy = true
     try {
       if (signal?.aborted) return this.result(emptyResult('cancelled'))
-      let raw: unknown
-      let context: unknown
-      let initialContext: string
+      let proposal: unknown
+      let plannerContext: unknown
+      let initialContextSnapshot: string
       try {
-        context = safeData(this.options.getContext())
-        initialContext = JSON.stringify(context)
+        plannerContext = safeData(this.options.getContext())
+        initialContextSnapshot = JSON.stringify(plannerContext)
       } catch {
         return this.result(emptyResult('context_error'))
       }
       this.emit({ type: 'planning_start', capabilityCount: this.guidance.length })
       try {
-        raw = await this.options.planner.propose({
+        proposal = await this.options.planner.propose({
           instruction,
           capabilities: plannerCapabilities(this.guidance),
-          context,
+          context: plannerContext,
           signal,
         })
       } catch {
@@ -62,18 +71,18 @@ export class CapabilityRuntime {
         this.emit({ type: 'planning_end', capabilityCount: this.guidance.length })
       }
       if (signal?.aborted) return this.result(emptyResult('cancelled'))
-      let currentContext: string
+      let currentContextSnapshot: string
       try {
-        currentContext = snapshot(this.options.getContext())
+        currentContextSnapshot = snapshot(this.options.getContext())
       } catch {
         return this.result(emptyResult('context_error'))
       }
-      if (currentContext !== initialContext) {
+      if (currentContextSnapshot !== initialContextSnapshot) {
         return this.result(emptyResult('stale_planning'))
       }
       let steps: Step[]
       try {
-        steps = parseProposal(raw, this.registry)
+        steps = parseProposal(proposal, this.registry)
       } catch {
         return this.result(emptyResult('invalid_plan'))
       }
@@ -87,18 +96,18 @@ export class CapabilityRuntime {
   async confirm(signal?: AbortSignal): Promise<RuntimeStatus> {
     if (this.busy || !this.pending) throw new Error('no resumable plan')
     this.busy = true
-    const pending = this.pending
+    const pendingPlan = this.pending
     this.pending = undefined
     try {
-      if (signal?.aborted) return this.result(failure(pending.steps, pending.index, pending.completed, 'cancelled'))
+      if (signal?.aborted) return this.result(failure(pendingPlan.steps, pendingPlan.index, pendingPlan.completed, 'cancelled'))
       try {
-        if (snapshot(this.options.getContext()) !== pending.context) {
-          return this.result(failure(pending.steps, pending.index, pending.completed, 'stale'))
+        if (snapshot(this.options.getContext()) !== pendingPlan.context) {
+          return this.result(failure(pendingPlan.steps, pendingPlan.index, pendingPlan.completed, 'stale'))
         }
       } catch {
-        return this.result(failure(pending.steps, pending.index, pending.completed, 'stale'))
+        return this.result(failure(pendingPlan.steps, pendingPlan.index, pendingPlan.completed, 'stale'))
       }
-      return this.result(await this.run(pending.steps, pending.index, pending.completed, signal, true))
+      return this.result(await this.run(pendingPlan.steps, pendingPlan.index, pendingPlan.completed, signal, true))
     } finally {
       this.busy = false
     }
@@ -111,18 +120,24 @@ export class CapabilityRuntime {
     return this.result(rejection(steps, index, completed))
   }
 
-  private async run(steps: Step[], start: number, completed: CompletedStep[], signal?: AbortSignal, confirmed = false): Promise<RuntimeStatus> {
-    for (let index = start; index < steps.length; index++) {
+  private async run(
+    steps: Step[],
+    startIndex: number,
+    completed: CompletedStep[],
+    signal?: AbortSignal,
+    confirmed = false,
+  ): Promise<RuntimeStatus> {
+    for (let index = startIndex; index < steps.length; index++) {
       const step = steps[index]!
       const capability = this.registry.get(step.capability)!
       if (signal?.aborted) return failure(steps, index, completed, 'cancelled')
-      let args: unknown
+      let argumentsToExecute: unknown
       try {
-        args = parseStepArguments(capability, step)
+        argumentsToExecute = parseStepArguments(capability, step)
       } catch {
         return failure(steps, index, completed, 'invalid_args')
       }
-      const check = await checkStep(capability, args, this.options.getContext, () => {
+      const check = await checkStep(capability, argumentsToExecute, this.options.getContext, () => {
         this.emit({ type: 'step_check', index, capability: step.capability })
       })
       if (check.reason) return failure(steps, index, completed, check.reason)
@@ -135,7 +150,7 @@ export class CapabilityRuntime {
       confirmed = false
       try {
         this.emit({ type: 'step_execute', index, capability: step.capability })
-        await capability.execute(args)
+        await capability.execute(argumentsToExecute)
       } catch {
         return failure(steps, index, completed, 'execution_error')
       }

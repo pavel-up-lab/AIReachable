@@ -8,9 +8,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function completionContent(value: unknown): string {
   const choices = isRecord(value) ? value.choices : undefined;
-  const choice = Array.isArray(choices) && choices.length === 1 ? choices[0] : undefined;
-  const message = isRecord(choice) ? choice.message : undefined;
-  if (!isRecord(choice) || choice.finish_reason !== "stop" ||
+  const soleChoice = Array.isArray(choices) && choices.length === 1 ? choices[0] : undefined;
+  const message = isRecord(soleChoice) ? soleChoice.message : undefined;
+  if (!isRecord(soleChoice) || soleChoice.finish_reason !== "stop" ||
       !isRecord(message) || message.role !== "assistant" ||
       typeof message.content !== "string" || !message.content.trim()) {
     throw new Error("Planner endpoint returned an incomplete completion");
@@ -21,33 +21,33 @@ function completionContent(value: unknown): string {
 export async function readBounded(response: Response, signal: AbortSignal): Promise<Uint8Array> {
   if (!response.body?.getReader) throw new Error("Planner response has no readable body");
   const reader = response.body.getReader();
-  const cancel = () => { void reader.cancel().catch(() => {}); };
-  if (signal.aborted) cancel();
-  else signal.addEventListener("abort", cancel, { once: true });
+  const cancelReader = () => { void reader.cancel().catch(() => {}); };
+  if (signal.aborted) cancelReader();
+  else signal.addEventListener("abort", cancelReader, { once: true });
   const chunks: Uint8Array[] = [];
-  let total = 0;
+  let totalBytes = 0;
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      total += value.byteLength;
-      if (total > MAX_RESPONSE_BYTES) throw new PlannerResponseTooLargeError();
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_RESPONSE_BYTES) throw new PlannerResponseTooLargeError();
       chunks.push(value);
     }
   } catch (error) {
-    cancel();
+    cancelReader();
     throw error;
   } finally {
-    signal.removeEventListener("abort", cancel);
+    signal.removeEventListener("abort", cancelReader);
     reader.releaseLock();
   }
-  const result = new Uint8Array(total);
+  const responseBytes = new Uint8Array(totalBytes);
   let offset = 0;
   for (const chunk of chunks) {
-    result.set(chunk, offset);
+    responseBytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return result;
+  return responseBytes;
 }
 
 export function parseCompletion(bytes: Uint8Array): unknown {
