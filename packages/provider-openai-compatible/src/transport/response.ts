@@ -1,6 +1,9 @@
 import { MAX_RESPONSE_BYTES } from '../config/index.js'
 
 export class PlannerResponseTooLargeError extends Error {}
+const EXPECTED_CHOICE_COUNT = 1
+const FIRST_CHOICE_INDEX = 0
+const FIRST_RESPONSE_BYTE = 0
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -9,27 +12,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function completionContent(value: unknown): string {
   const choices = isRecord(value) ? value.choices : undefined
   const soleChoice =
-    Array.isArray(choices) && choices.length === 1 ? choices[0] : undefined
+    Array.isArray(choices) && choices.length === EXPECTED_CHOICE_COUNT
+      ? choices[FIRST_CHOICE_INDEX]
+      : undefined
   const message = isRecord(soleChoice) ? soleChoice.message : undefined
-  if (
+  const isIncompleteCompletion =
     !isRecord(soleChoice) ||
     soleChoice.finish_reason !== 'stop' ||
     !isRecord(message) ||
     message.role !== 'assistant' ||
     typeof message.content !== 'string' ||
     !message.content.trim()
-  ) {
+  if (isIncompleteCompletion) {
     throw new Error('Planner endpoint returned an incomplete completion')
   }
-  return message.content
+  // The named check above verifies this field before it reaches the caller.
+  return (message as { content: string }).content
 }
 
 export async function readBounded(
   response: Response,
   signal: AbortSignal,
 ): Promise<Uint8Array> {
-  if (!response.body?.getReader)
-    throw new Error('Planner response has no readable body')
+  const hasNoReadableBody = !response.body?.getReader
+  if (hasNoReadableBody) throw new Error('Planner response has no readable body')
   const reader = response.body.getReader()
   const cancelReader = () => {
     void reader.cancel().catch(() => {})
@@ -41,9 +47,11 @@ export async function readBounded(
   try {
     while (true) {
       const { done, value } = await reader.read()
-      if (done) break
+      const hasReachedEndOfResponse = done
+      if (hasReachedEndOfResponse) break
       totalBytes += value.byteLength
-      if (totalBytes > MAX_RESPONSE_BYTES) throw new PlannerResponseTooLargeError()
+      const exceedsResponseLimit = totalBytes > MAX_RESPONSE_BYTES
+      if (exceedsResponseLimit) throw new PlannerResponseTooLargeError()
       chunks.push(value)
     }
   } catch (error) {
@@ -54,7 +62,7 @@ export async function readBounded(
     reader.releaseLock()
   }
   const responseBytes = new Uint8Array(totalBytes)
-  let offset = 0
+  let offset = FIRST_RESPONSE_BYTE
   for (const chunk of chunks) {
     responseBytes.set(chunk, offset)
     offset += chunk.byteLength

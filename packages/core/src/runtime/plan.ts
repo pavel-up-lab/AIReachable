@@ -9,6 +9,7 @@ import type {
 import { safeData } from '../validation/safe-data.js'
 
 type FailedReason = FailedStep['reason']
+const NEXT_STEP_OFFSET = 1
 type EmptyStatus =
   | 'no_changes'
   | 'invalid_plan'
@@ -37,7 +38,7 @@ export function failure(
       reason,
       outcomeUnknown: reason === 'execution_error',
     },
-    unattempted: steps.slice(index + 1),
+    unattempted: steps.slice(index + NEXT_STEP_OFFSET),
   }
 }
 
@@ -94,7 +95,8 @@ export function parseStepArguments(
   step: Step,
 ): unknown {
   const parsedArguments = safeData(capability.schema.parse(safeData(step.args)))
-  if (JSON.stringify(parsedArguments) !== JSON.stringify(step.args))
-    throw new Error('invalid arguments')
+  const argumentsWereTransformed =
+    JSON.stringify(parsedArguments) !== JSON.stringify(step.args)
+  if (argumentsWereTransformed) throw new Error('invalid arguments')
   return parsedArguments
 }

@@ -13,6 +13,9 @@ import {
 import { expandCompactPlan } from './compact.js'
 
 const JSON_CONTENT_TYPE = /^application\/(?:json|[a-z0-9!#$&^_.+-]+\+json)(?:\s*;|$)/i
+const SUCCESS_STATUS_CODE = 200
+const DEFAULT_PROTOCOL = 'standard'
+const SUPPORTED_PROTOCOLS = ['standard', 'compact']
 const SAFE_ERRORS = new Set([
   'Planner endpoint returned a non-success status',
   'Planner endpoint returned an unexpected content type',
@@ -23,12 +26,14 @@ const SAFE_ERRORS = new Set([
 ])
 
 function validateResponse(response: Response): void {
-  if (response?.status !== 200) {
+  const isNotSuccessful = response?.status !== SUCCESS_STATUS_CODE
+  if (isNotSuccessful) {
     // Never include server error bodies, URLs, or echoed credentials.
     throw new Error('Planner endpoint returned a non-success status')
   }
   const contentType = response.headers.get('content-type')
-  if (!contentType || !JSON_CONTENT_TYPE.test(contentType)) {
+  const isNotJsonContent = !contentType || !JSON_CONTENT_TYPE.test(contentType)
+  if (isNotJsonContent) {
     throw new Error('Planner endpoint returned an unexpected content type')
   }
 }
@@ -41,27 +46,31 @@ export function createOpenAICompatibleProvider(
   options: OpenAICompatibleProviderOptions,
 ): OpenAICompatibleProvider {
   const endpoint = validateEndpoint(options?.baseUrl)
-  if (typeof options.model !== 'string' || !options.model.trim()) {
+  const hasInvalidModel = typeof options.model !== 'string' || !options.model.trim()
+  if (hasInvalidModel) {
     throw new TypeError('A model is required')
   }
-  if (options.fetch !== undefined && typeof options.fetch !== 'function') {
+  const hasInvalidFetch =
+    options.fetch !== undefined && typeof options.fetch !== 'function'
+  if (hasInvalidFetch) {
     throw new TypeError('fetch must be a function')
   }
-  if (
-    options.protocol !== undefined &&
-    !['standard', 'compact'].includes(options.protocol)
-  ) {
+  const hasInvalidProtocol =
+    options.protocol !== undefined && !SUPPORTED_PROTOCOLS.includes(options.protocol)
+  if (hasInvalidProtocol) {
     throw new TypeError('protocol must be standard or compact')
   }
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+  const hasInvalidTimeout = !Number.isSafeInteger(timeoutMs) || timeoutMs <= 0
+  if (hasInvalidTimeout) {
     throw new TypeError('timeoutMs must be a positive integer')
   }
 
   const model = options.model
-  const protocol = options.protocol ?? 'standard'
+  const protocol = options.protocol ?? DEFAULT_PROTOCOL
   const fetchImpl = options.fetch ?? globalThis.fetch
-  if (typeof fetchImpl !== 'function') {
+  const hasNoFetchImplementation = typeof fetchImpl !== 'function'
+  if (hasNoFetchImplementation) {
     throw new TypeError('A fetch implementation is required')
   }
 

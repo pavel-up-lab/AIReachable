@@ -41,18 +41,19 @@ export function defineCapability<T>(
   options?: Options<T>,
 ): Capability<T> {
   if (typeof nameOrCapability !== 'string') {
-    if ('args' in nameOrCapability) {
+    const hasInlineArguments = 'args' in nameOrCapability
+    if (hasInlineArguments) {
       const { args, ...capability } = nameOrCapability
       return { ...capability, ...defineArguments(args) } as Capability<T>
     }
     return nameOrCapability
   }
-  if (
+  const isMissingRequiredField =
     description === undefined ||
     schema === undefined ||
     effect === undefined ||
     execute === undefined
-  ) {
+  if (isMissingRequiredField) {
     const missing = [
       ['description', description],
       ['schema', schema],
@@ -61,8 +62,15 @@ export function defineCapability<T>(
     ].find(([, value]) => value === undefined)?.[0]
     throw new TypeError(`defineCapability: ${missing} is required`)
   }
-  const args = 'schema' in schema ? schema : { schema }
-  return { name: nameOrCapability, description, ...args, effect, execute, ...options }
+  const argumentDefinition = 'schema' in schema ? schema : { schema }
+  return {
+    name: nameOrCapability,
+    description,
+    ...argumentDefinition,
+    effect,
+    execute,
+    ...options,
+  }
 }
 
 /**

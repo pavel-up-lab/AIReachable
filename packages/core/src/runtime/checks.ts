@@ -18,19 +18,20 @@ export async function checkStep(
   try {
     onCheck()
     const contextBeforeChecks = snapshot(getContext())
-    if (
+    const isUnavailable =
       capability.available &&
       (await capability.available(safeData(argumentsToCheck))) !== true
-    ) {
+    if (isUnavailable) {
       return { reason: 'unavailable' }
     }
-    if (
+    const isUnauthorized =
       capability.authorize &&
       (await capability.authorize(safeData(argumentsToCheck))) !== true
-    ) {
+    if (isUnauthorized) {
       return { reason: 'denied' }
     }
-    if (snapshot(getContext()) !== contextBeforeChecks) return { reason: 'stale' }
+    const contextChangedDuringChecks = snapshot(getContext()) !== contextBeforeChecks
+    if (contextChangedDuringChecks) return { reason: 'stale' }
     return { context: contextBeforeChecks }
   } catch {
     return { reason: 'check_error' }

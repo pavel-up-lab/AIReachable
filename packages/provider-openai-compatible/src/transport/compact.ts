@@ -1,7 +1,9 @@
 import type { PlanRequest } from '../config/index.js'
 
+const BYTES_PER_KIBIBYTE = 1024
 const MAX_COMPACT_STEPS = 16
-const MAX_EXPANDED_PLAN_BYTES = 64 * 1024
+const MAX_EXPANDED_PLAN_BYTES = 64 * BYTES_PER_KIBIBYTE
+const FIRST_CAPABILITY_INDEX = 0
 const COMPACT_STEP_LENGTH = 2
 const COMPACT_STEP_OWN_KEY_COUNT = 3 // Two entries plus the array's own "length".
 const PLAN_FIELD_COUNT = 1
@@ -34,31 +36,30 @@ export function expandCompactPlan(
   compactPlan: unknown,
   capabilities: PlanRequest['capabilities'],
 ): unknown {
-  if (
+  const isInvalidPlanShape =
     !compactPlan ||
     typeof compactPlan !== 'object' ||
     Array.isArray(compactPlan) ||
     Object.getPrototypeOf(compactPlan) !== Object.prototype ||
     Reflect.ownKeys(compactPlan).length !== PLAN_FIELD_COUNT ||
     !hasOwn(compactPlan, 'steps')
-  )
-    throw invalidCompactPlan()
+  if (isInvalidPlanShape) throw invalidCompactPlan()
   const compactSteps = (compactPlan as { steps: unknown }).steps
-  if (!Array.isArray(compactSteps) || compactSteps.length > MAX_COMPACT_STEPS)
-    throw invalidCompactPlan()
+  const hasInvalidStepList =
+    !Array.isArray(compactSteps) || compactSteps.length > MAX_COMPACT_STEPS
+  if (hasInvalidStepList) throw invalidCompactPlan()
   const expandedSteps = compactSteps.map((step) => {
     if (!isCompactStep(step)) throw invalidCompactPlan()
     const [capabilityIndex, args] = step
-    if (
+    const hasInvalidCapabilityIndex =
       !Number.isSafeInteger(capabilityIndex) ||
-      capabilityIndex < 0 ||
+      capabilityIndex < FIRST_CAPABILITY_INDEX ||
       capabilityIndex >= capabilities.length ||
       !hasOwn(capabilities, String(capabilityIndex)) ||
       !capabilities[capabilityIndex] ||
       typeof capabilities[capabilityIndex].name !== 'string' ||
       !isPlainArguments(args)
-    )
-      throw invalidCompactPlan()
+    if (hasInvalidCapabilityIndex) throw invalidCompactPlan()
     return { capability: capabilities[capabilityIndex].name, args }
   })
   let encodedPlan: string
@@ -67,7 +68,8 @@ export function expandCompactPlan(
   } catch {
     throw invalidCompactPlan()
   }
-  if (new TextEncoder().encode(encodedPlan).byteLength > MAX_EXPANDED_PLAN_BYTES)
-    throw invalidCompactPlan()
+  const exceedsExpandedPlanLimit =
+    new TextEncoder().encode(encodedPlan).byteLength > MAX_EXPANDED_PLAN_BYTES
+  if (exceedsExpandedPlanLimit) throw invalidCompactPlan()
   return { steps: expandedSteps }
 }

@@ -1,5 +1,9 @@
-const MAX_DATA_BYTES = 64 * 1024
+const BYTES_PER_KIBIBYTE = 1024
+const MAX_DATA_BYTES = 64 * BYTES_PER_KIBIBYTE
 const MAX_DATA_DEPTH = 32
+const ROOT_DATA_DEPTH = 0
+const FIRST_DATA_NODE = 0
+const NEXT_DATA_DEPTH = 1
 const ARRAY_INDEX_PATTERN = /^(0|[1-9]\d*)$/
 const encoder = new TextEncoder()
 export const forbidden = new Set(['__proto__', 'prototype', 'constructor'])
@@ -10,24 +14,29 @@ const hasOwn = (value: object, key: string) =>
 export function safeData(
   value: unknown,
   seen = new Set<object>(),
-  depth = 0,
-  budget = { nodes: 0 },
+  depth = ROOT_DATA_DEPTH,
+  budget = { nodes: FIRST_DATA_NODE },
 ): unknown {
-  if (depth > MAX_DATA_DEPTH) throw new Error('depth limit')
-  if (++budget.nodes > MAX_DATA_BYTES) throw new Error('payload limit')
-  if (value === null || typeof value === 'string' || typeof value === 'boolean')
-    return value
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  if (typeof value !== 'object') throw new Error('non-data value')
-  if (seen.has(value)) throw new Error('cyclic data')
-  if (Array.isArray(value) && value.length > MAX_DATA_BYTES)
-    throw new Error('payload limit')
+  const exceedsDepthLimit = depth > MAX_DATA_DEPTH
+  if (exceedsDepthLimit) throw new Error('depth limit')
+  const exceedsNodeLimit = ++budget.nodes > MAX_DATA_BYTES
+  if (exceedsNodeLimit) throw new Error('payload limit')
+  const isJsonPrimitive =
+    value === null || typeof value === 'string' || typeof value === 'boolean'
+  if (isJsonPrimitive) return value
+  const isFiniteNumber = typeof value === 'number' && Number.isFinite(value)
+  if (isFiniteNumber) return value
+  const isNotObject = typeof value !== 'object'
+  if (isNotObject) throw new Error('non-data value')
+  const isCyclic = seen.has(value)
+  if (isCyclic) throw new Error('cyclic data')
+  const exceedsArrayLimit = Array.isArray(value) && value.length > MAX_DATA_BYTES
+  if (exceedsArrayLimit) throw new Error('payload limit')
   const prototype = Object.getPrototypeOf(value)
-  if (
-    Array.isArray(value)
-      ? prototype !== Array.prototype
-      : prototype !== Object.prototype && prototype !== null
-  ) {
+  const hasUnexpectedPrototype = Array.isArray(value)
+    ? prototype !== Array.prototype
+    : prototype !== Object.prototype && prototype !== null
+  if (hasUnexpectedPrototype) {
     throw new Error('non-plain data')
   }
   seen.add(value)
@@ -35,23 +44,34 @@ export function safeData(
     ? []
     : Object.create(null)
   for (const key of Reflect.ownKeys(value)) {
-    if (typeof key !== 'string' || forbidden.has(key)) throw new Error('unsafe key')
-    if (Array.isArray(value) && key === 'length') continue
+    const isUnsafeKey = typeof key !== 'string' || forbidden.has(key)
+    if (isUnsafeKey) throw new Error('unsafe key')
+    const isArrayLength = Array.isArray(value) && key === 'length'
+    if (isArrayLength) continue
     const descriptor = Object.getOwnPropertyDescriptor(value, key)
-    if (!descriptor || !hasOwn(descriptor, 'value')) throw new Error('accessor data')
+    const isAccessor = !descriptor || !hasOwn(descriptor, 'value')
+    if (isAccessor) throw new Error('accessor data')
     if (Array.isArray(safeCopy)) {
-      if (!ARRAY_INDEX_PATTERN.test(key) || Number(key) >= (value as unknown[]).length)
-        throw new Error('array property')
-      safeCopy[Number(key)] = safeData(descriptor.value, seen, depth + 1, budget)
+      const isInvalidArrayProperty =
+        !ARRAY_INDEX_PATTERN.test(key) || Number(key) >= (value as unknown[]).length
+      if (isInvalidArrayProperty) throw new Error('array property')
+      safeCopy[Number(key)] = safeData(
+        descriptor.value,
+        seen,
+        depth + NEXT_DATA_DEPTH,
+        budget,
+      )
     } else {
-      safeCopy[key] = safeData(descriptor.value, seen, depth + 1, budget)
+      safeCopy[key] = safeData(descriptor.value, seen, depth + NEXT_DATA_DEPTH, budget)
     }
   }
-  if (Array.isArray(value) && Object.keys(value).length !== value.length)
-    throw new Error('sparse array')
+  const hasMissingArrayItems =
+    Array.isArray(value) && Object.keys(value).length !== value.length
+  if (hasMissingArrayItems) throw new Error('sparse array')
   seen.delete(value)
-  if (encoder.encode(JSON.stringify(safeCopy)).length > MAX_DATA_BYTES)
-    throw new Error('payload limit')
+  const exceedsPayloadLimit =
+    encoder.encode(JSON.stringify(safeCopy)).length > MAX_DATA_BYTES
+  if (exceedsPayloadLimit) throw new Error('payload limit')
   return safeCopy
 }
 

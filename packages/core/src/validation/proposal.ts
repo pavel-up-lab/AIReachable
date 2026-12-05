@@ -12,31 +12,31 @@ export function parseProposal(
   registry: Map<string, Capability<unknown>>,
 ): Step[] {
   const proposal = safeData(rawProposal)
-  if (
+  const isInvalidProposal =
     !proposal ||
     Array.isArray(proposal) ||
     typeof proposal !== 'object' ||
     Object.keys(proposal).length !== PROPOSAL_FIELD_COUNT ||
     !hasOwn(proposal, 'steps')
-  )
-    throw new Error('invalid proposal')
+  if (isInvalidProposal) throw new Error('invalid proposal')
   const steps = (proposal as { steps: unknown }).steps
-  if (!Array.isArray(steps) || steps.length > MAX_STEPS)
-    throw new Error('invalid steps')
+  const isInvalidStepList = !Array.isArray(steps) || steps.length > MAX_STEPS
+  if (isInvalidStepList) throw new Error('invalid steps')
   return steps.map((step) => {
-    if (
+    const isInvalidStep =
       !step ||
       Array.isArray(step) ||
       typeof step !== 'object' ||
       Object.keys(step).length !== STEP_FIELD_COUNT ||
       !hasOwn(step, 'capability') ||
       !hasOwn(step, 'args')
-    ) {
+    if (isInvalidStep) {
       throw new Error('invalid step')
     }
     const { capability, args } = step as Step
-    if (typeof capability !== 'string' || !registry.has(capability))
-      throw new Error('unknown capability')
+    const isUnknownCapability =
+      typeof capability !== 'string' || !registry.has(capability)
+    if (isUnknownCapability) throw new Error('unknown capability')
     return { capability, args }
   })
 }

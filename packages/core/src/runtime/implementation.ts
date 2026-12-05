@@ -23,6 +23,7 @@ import { checkStep } from './checks.js'
 
 const encoder = new TextEncoder()
 const MAX_INSTRUCTION_BYTES = 4096
+const FIRST_STEP_INDEX = 0
 
 type PendingPlan = {
   steps: Step[]
@@ -62,13 +63,14 @@ export class CapabilityRuntime {
   }
 
   async request(instruction: string, signal?: AbortSignal): Promise<RuntimeStatus> {
-    if (this.busy || this.pending)
+    const hasUnresolvedAction = this.busy || this.pending
+    if (hasUnresolvedAction)
       throw new Error('runtime busy: resolve or reject pending plan first')
-    if (
+    const isInvalidInstruction =
       typeof instruction !== 'string' ||
       !instruction.trim() ||
       encoder.encode(instruction).length > MAX_INSTRUCTION_BYTES
-    ) {
+    if (isInvalidInstruction) {
       return this.result(emptyResult('invalid_plan'))
     }
     this.busy = true
@@ -103,7 +105,9 @@ export class CapabilityRuntime {
       } catch {
         return this.result(emptyResult('context_error'))
       }
-      if (currentContextSnapshot !== initialContextSnapshot) {
+      const contextChangedDuringPlanning =
+        currentContextSnapshot !== initialContextSnapshot
+      if (contextChangedDuringPlanning) {
         return this.result(emptyResult('stale_planning'))
       }
       let steps: Step[]
@@ -112,17 +116,19 @@ export class CapabilityRuntime {
       } catch {
         return this.result(emptyResult('invalid_plan'))
       }
-      if (steps.length === 0) return this.result(emptyResult('no_changes'))
-      return this.result(await this.run(steps, 0, [], signal))
+      const hasNoSteps = steps.length === 0
+      if (hasNoSteps) return this.result(emptyResult('no_changes'))
+      return this.result(await this.run(steps, FIRST_STEP_INDEX, [], signal))
     } finally {
       this.busy = false
     }
   }
 
   async confirm(signal?: AbortSignal): Promise<RuntimeStatus> {
-    if (this.busy || !this.pending) throw new Error('no resumable plan')
+    const cannotResume = this.busy || !this.pending
+    if (cannotResume) throw new Error('no resumable plan')
     this.busy = true
-    const pendingPlan = this.pending
+    const pendingPlan = this.pending!
     this.pending = undefined
     try {
       if (signal?.aborted)
@@ -135,7 +141,9 @@ export class CapabilityRuntime {
           ),
         )
       try {
-        if (snapshot(this.options.getContext()) !== pendingPlan.context) {
+        const contextChangedSinceConfirmation =
+          snapshot(this.options.getContext()) !== pendingPlan.context
+        if (contextChangedSinceConfirmation) {
           return this.result(
             failure(
               pendingPlan.steps,
@@ -165,8 +173,9 @@ export class CapabilityRuntime {
   }
 
   reject(): RuntimeStatus {
-    if (this.busy || !this.pending) throw new Error('no pending plan')
-    const { steps, index, completed } = this.pending
+    const cannotReject = this.busy || !this.pending
+    if (cannotReject) throw new Error('no pending plan')
+    const { steps, index, completed } = this.pending!
     this.pending = undefined
     return this.result(rejection(steps, index, completed))
   }
@@ -196,9 +205,12 @@ export class CapabilityRuntime {
           this.emit({ type: 'step_check', index, capability: step.capability })
         },
       )
-      if (check.reason) return failure(steps, index, completed, check.reason)
+      const { reason: checkFailureReason } = check
+      if (checkFailureReason)
+        return failure(steps, index, completed, checkFailureReason)
       if (signal?.aborted) return failure(steps, index, completed, 'cancelled')
-      if (!confirmed && capability.confirmation !== 'none') {
+      const requiresConfirmation = !confirmed && capability.confirmation !== 'none'
+      if (requiresConfirmation) {
         this.emit({ type: 'confirmation_required', index, capability: step.capability })
         this.pending = { steps, index, completed, context: check.context }
         return confirmation(steps, index, completed, capability.effect)

@@ -51,7 +51,8 @@ export function useCapabilityRuntime(
   let disposed = false
   let activeController: AbortController | null = null
 
-  if (getCurrentScope()) {
+  const hasOwningScope = Boolean(getCurrentScope())
+  if (hasOwningScope) {
     onScopeDispose(() => {
       disposed = true
       activeController?.abort()
@@ -67,16 +68,20 @@ export function useCapabilityRuntime(
   }
 
   function assertUsable(): void {
-    if (disposed) misuse('capability runtime scope has been disposed')
-    if (busy.value) misuse('capability runtime action already in progress')
+    const isDisposed = disposed
+    if (isDisposed) misuse('capability runtime scope has been disposed')
+    const isActionInProgress = busy.value
+    if (isActionInProgress) misuse('capability runtime action already in progress')
   }
 
   function assertRequestable(): void {
-    if (pendingStatus(status.value)) misuse('resolve or reject the pending plan first')
+    const hasPendingPlan = pendingStatus(status.value) !== null
+    if (hasPendingPlan) misuse('resolve or reject the pending plan first')
   }
 
   function assertPending(message: string): void {
-    if (!pendingStatus(status.value)) misuse(message)
+    const hasNoPendingPlan = pendingStatus(status.value) === null
+    if (hasNoPendingPlan) misuse(message)
   }
 
   async function run(
@@ -96,7 +101,8 @@ export function useCapabilityRuntime(
         error.value = cause instanceof Error ? cause : new Error(String(cause))
       throw cause
     } finally {
-      if (activeController === actionController) {
+      const isCurrentAction = activeController === actionController
+      if (isCurrentAction) {
         activeController = null
         if (!disposed) busy.value = false
       }
