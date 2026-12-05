@@ -17,21 +17,27 @@ export async function checkStep(
 ): Promise<CheckResult> {
   try {
     onCheck()
+
     const contextBeforeChecks = snapshot(getContext())
     const isUnavailable =
       capability.available &&
       (await capability.available(safeData(argumentsToCheck))) !== true
+
     if (isUnavailable) {
       return { reason: 'unavailable' }
     }
+
     const isUnauthorized =
       capability.authorize &&
       (await capability.authorize(safeData(argumentsToCheck))) !== true
+
     if (isUnauthorized) {
       return { reason: 'denied' }
     }
+
     const contextChangedDuringChecks = snapshot(getContext()) !== contextBeforeChecks
     if (contextChangedDuringChecks) return { reason: 'stale' }
+
     return { context: contextBeforeChecks }
   } catch {
     return { reason: 'check_error' }

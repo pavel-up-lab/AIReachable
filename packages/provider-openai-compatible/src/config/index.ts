@@ -30,6 +30,7 @@ const ABSOLUTE_HTTP_URL = /^https?:\/\//i
 const HTTP_PROTOCOL = /^https?:$/
 const LOCAL_ENDPOINT_ORIGIN = 'http://localhost'
 const COMPLETIONS_PATH = '/chat/completions'
+
 export const MAX_RESPONSE_BYTES = BYTES_PER_MEBIBYTE
 export const MAX_REQUEST_BYTES = BYTES_PER_MEBIBYTE
 export const DEFAULT_TIMEOUT_MS = 30_000
@@ -37,15 +38,18 @@ export const DEFAULT_TIMEOUT_MS = 30_000
 export function validateEndpoint(baseUrl: unknown): string {
   const invalid = () =>
     new TypeError('A valid baseUrl without credentials, query or fragment is required')
+
   const isInvalidBaseUrl =
     typeof baseUrl !== 'string' ||
     !baseUrl ||
     ENDPOINT_DISALLOWED_CHARACTERS.test(baseUrl)
   if (isInvalidBaseUrl) throw invalid()
+
   const isAbsoluteHttpUrl = ABSOLUTE_HTTP_URL.test(baseUrl)
   const isInvalidRelativeUrl =
     !isAbsoluteHttpUrl && (!baseUrl.startsWith('/') || baseUrl.startsWith('//'))
   if (isInvalidRelativeUrl) throw invalid()
+
   try {
     const url = new URL(baseUrl, LOCAL_ENDPOINT_ORIGIN)
     const isInvalidParsedUrl =
@@ -55,8 +59,11 @@ export function validateEndpoint(baseUrl: unknown): string {
       url.username ||
       url.password ||
       !url.hostname
+
     if (isInvalidParsedUrl) throw invalid()
+
     const prefix = isAbsoluteHttpUrl ? `${url.origin}${url.pathname}` : url.pathname
+
     return `${prefix.replace(/\/+$/, '')}${COMPLETIONS_PATH}`
   } catch {
     throw invalid()

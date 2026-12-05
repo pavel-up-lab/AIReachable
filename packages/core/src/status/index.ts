@@ -12,6 +12,7 @@ export type PlanSummary = {
   } | null
   remaining: { capability: string }[]
 }
+
 const CURRENT_STEP_OFFSET = 1
 const FIRST_UNATTEMPTED_STEP = 0
 
@@ -41,6 +42,7 @@ export function summarizePlan(status: RuntimeStatus): PlanSummary {
     index,
     capability: step.capability,
   }))
+
   let current: PlanSummary['current'] = null
   if (status.status === 'pending') {
     current = {
@@ -63,14 +65,17 @@ export function summarizePlan(status: RuntimeStatus): PlanSummary {
       state: 'rejected',
     }
   }
+
   // `unattempted` includes the current step for pending/rejected, but excludes it for failed.
   const includesCurrentStep =
     status.status === 'pending' || status.status === 'rejected'
   const firstRemainingIndex = includesCurrentStep
     ? CURRENT_STEP_OFFSET
     : FIRST_UNATTEMPTED_STEP
+
   const remaining = status.unattempted
     .slice(firstRemainingIndex)
     .map((step) => ({ capability: step.capability }))
+
   return { status: status.status, completed, current, remaining }
 }

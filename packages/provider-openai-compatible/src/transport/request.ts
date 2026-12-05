@@ -15,10 +15,13 @@ export function buildRequestBody(
     !request ||
     typeof request.instruction !== 'string' ||
     !Array.isArray(request.capabilities)
+
   if (isInvalidRequest) {
     throw new TypeError('Invalid planning request')
   }
+
   let body: string
+
   try {
     body = JSON.stringify({
       model,
@@ -48,8 +51,10 @@ export function buildRequestBody(
   }
   const exceedsRequestLimit =
     new TextEncoder().encode(body).byteLength > MAX_REQUEST_BYTES
+
   if (exceedsRequestLimit) {
     throw new Error('Planning request exceeded the size limit')
   }
+
   return body
 }

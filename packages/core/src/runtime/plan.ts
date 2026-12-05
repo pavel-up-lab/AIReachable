@@ -10,6 +10,7 @@ import { safeData } from '../validation/safe-data.js'
 
 type FailedReason = FailedStep['reason']
 const NEXT_STEP_OFFSET = 1
+
 type EmptyStatus =
   | 'no_changes'
   | 'invalid_plan'
@@ -29,6 +30,7 @@ export function failure(
   reason: FailedReason,
 ): RuntimeStatus {
   const failedStep = steps[index]!
+
   return {
     status: 'failed',
     completed,
@@ -48,6 +50,7 @@ export function rejection(
   completed: CompletedStep[],
 ): RuntimeStatus {
   const declinedStep = steps[index]!
+
   return {
     status: 'rejected',
     completed,
@@ -63,6 +66,7 @@ export function confirmation(
   effect: Capability['effect'],
 ): RuntimeStatus {
   const stepAwaitingConfirmation = steps[index]!
+
   return {
     status: 'pending',
     completed,
@@ -97,6 +101,8 @@ export function parseStepArguments(
   const parsedArguments = safeData(capability.schema.parse(safeData(step.args)))
   const argumentsWereTransformed =
     JSON.stringify(parsedArguments) !== JSON.stringify(step.args)
+
   if (argumentsWereTransformed) throw new Error('invalid arguments')
+
   return parsedArguments
 }

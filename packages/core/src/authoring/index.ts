@@ -2,6 +2,7 @@ import { CapabilityRuntime } from '../runtime/implementation.js'
 import type { Capability, Planner, RuntimeOptions } from '../types/index.js'
 import { defineArguments } from './arguments.js'
 import type { ArgumentShape, ArgumentValues } from './arguments.js'
+
 export { defineArguments } from './arguments.js'
 export type { ArgumentField, ArgumentShape, ArgumentValues } from './arguments.js'
 
@@ -44,15 +45,19 @@ export function defineCapability<T>(
     const hasInlineArguments = 'args' in nameOrCapability
     if (hasInlineArguments) {
       const { args, ...capability } = nameOrCapability
+
       return { ...capability, ...defineArguments(args) } as Capability<T>
     }
+
     return nameOrCapability
   }
+
   const isMissingRequiredField =
     description === undefined ||
     schema === undefined ||
     effect === undefined ||
     execute === undefined
+
   if (isMissingRequiredField) {
     const missing = [
       ['description', description],
@@ -60,9 +65,12 @@ export function defineCapability<T>(
       ['effect', effect],
       ['execute', execute],
     ].find(([, value]) => value === undefined)?.[0]
+
     throw new TypeError(`defineCapability: ${missing} is required`)
   }
+
   const argumentDefinition = 'schema' in schema ? schema : { schema }
+
   return {
     name: nameOrCapability,
     description,
@@ -79,10 +87,13 @@ export function defineCapability<T>(
  */
 export function createCapabilityBuilder(planner: Planner) {
   const capabilities: Capability<unknown>[] = []
+
   function add<T>(capability: Capability<T>) {
     capabilities.push(capability as Capability<unknown>)
+
     return builder
   }
+
   const builder = {
     add,
     build(
@@ -97,5 +108,6 @@ export function createCapabilityBuilder(planner: Planner) {
       })
     },
   }
+
   return builder
 }

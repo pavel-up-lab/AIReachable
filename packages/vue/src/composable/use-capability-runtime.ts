@@ -52,6 +52,7 @@ export function useCapabilityRuntime(
   let activeController: AbortController | null = null
 
   const hasOwningScope = Boolean(getCurrentScope())
+
   if (hasOwningScope) {
     onScopeDispose(() => {
       disposed = true
@@ -64,12 +65,14 @@ export function useCapabilityRuntime(
   function misuse(message: string): never {
     const usageError = new CapabilityRuntimeUsageError(message)
     if (!disposed) error.value = usageError
+
     throw usageError
   }
 
   function assertUsable(): void {
     const isDisposed = disposed
     if (isDisposed) misuse('capability runtime scope has been disposed')
+
     const isActionInProgress = busy.value
     if (isActionInProgress) misuse('capability runtime action already in progress')
   }
@@ -88,17 +91,21 @@ export function useCapabilityRuntime(
     action: (signal: AbortSignal) => Promise<RuntimeStatus>,
   ): Promise<RuntimeStatus> {
     assertUsable()
+
     const actionController = new AbortController()
     activeController = actionController
     busy.value = true
     error.value = null
+
     try {
       const actionResult = await action(actionController.signal)
       if (!disposed) status.value = actionResult
+
       return actionResult
     } catch (cause) {
       if (!disposed)
         error.value = cause instanceof Error ? cause : new Error(String(cause))
+
       throw cause
     } finally {
       const isCurrentAction = activeController === actionController
@@ -111,20 +118,24 @@ export function useCapabilityRuntime(
 
   async function request(instruction: string): Promise<RuntimeStatus> {
     assertRequestable()
+
     return run((signal) => runtime.request(instruction, signal))
   }
 
   async function confirm(): Promise<RuntimeStatus> {
     assertPending('no pending plan to confirm')
+
     return run((signal) => runtime.confirm(signal))
   }
 
   function reject(): RuntimeStatus {
     assertUsable()
     assertPending('no pending plan to reject')
+
     error.value = null
     const rejectionResult = runtime.reject()
     status.value = rejectionResult
+
     return rejectionResult
   }
 

@@ -7,8 +7,10 @@ const FIRST_CAPABILITY_INDEX = 0
 const COMPACT_STEP_LENGTH = 2
 const COMPACT_STEP_OWN_KEY_COUNT = 3 // Two entries plus the array's own "length".
 const PLAN_FIELD_COUNT = 1
+
 const hasOwn = (value: object, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(value, key)
+
 const invalidCompactPlan = () =>
   new Error('Planner endpoint returned invalid compact plan')
 
@@ -43,13 +45,18 @@ export function expandCompactPlan(
     Object.getPrototypeOf(compactPlan) !== Object.prototype ||
     Reflect.ownKeys(compactPlan).length !== PLAN_FIELD_COUNT ||
     !hasOwn(compactPlan, 'steps')
+
   if (isInvalidPlanShape) throw invalidCompactPlan()
+
   const compactSteps = (compactPlan as { steps: unknown }).steps
   const hasInvalidStepList =
     !Array.isArray(compactSteps) || compactSteps.length > MAX_COMPACT_STEPS
+
   if (hasInvalidStepList) throw invalidCompactPlan()
+
   const expandedSteps = compactSteps.map((step) => {
     if (!isCompactStep(step)) throw invalidCompactPlan()
+
     const [capabilityIndex, args] = step
     const hasInvalidCapabilityIndex =
       !Number.isSafeInteger(capabilityIndex) ||
@@ -59,10 +66,14 @@ export function expandCompactPlan(
       !capabilities[capabilityIndex] ||
       typeof capabilities[capabilityIndex].name !== 'string' ||
       !isPlainArguments(args)
+
     if (hasInvalidCapabilityIndex) throw invalidCompactPlan()
+
     return { capability: capabilities[capabilityIndex].name, args }
   })
+
   let encodedPlan: string
+
   try {
     encodedPlan = JSON.stringify({ steps: expandedSteps })
   } catch {
@@ -70,6 +81,8 @@ export function expandCompactPlan(
   }
   const exceedsExpandedPlanLimit =
     new TextEncoder().encode(encodedPlan).byteLength > MAX_EXPANDED_PLAN_BYTES
+
   if (exceedsExpandedPlanLimit) throw invalidCompactPlan()
+
   return { steps: expandedSteps }
 }
