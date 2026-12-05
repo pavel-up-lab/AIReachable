@@ -4,21 +4,39 @@ import { safeData } from './safe-data.js'
 const MAX_STEPS = 16
 const PROPOSAL_FIELD_COUNT = 1
 const STEP_FIELD_COUNT = 2
-const hasOwn = (value: object, key: string) => Object.prototype.hasOwnProperty.call(value, key)
+const hasOwn = (value: object, key: string) =>
+  Object.prototype.hasOwnProperty.call(value, key)
 
-export function parseProposal(rawProposal: unknown, registry: Map<string, Capability<unknown>>): Step[] {
+export function parseProposal(
+  rawProposal: unknown,
+  registry: Map<string, Capability<unknown>>,
+): Step[] {
   const proposal = safeData(rawProposal)
-  if (!proposal || Array.isArray(proposal) || typeof proposal !== 'object' ||
-      Object.keys(proposal).length !== PROPOSAL_FIELD_COUNT || !hasOwn(proposal, 'steps')) throw new Error('invalid proposal')
+  if (
+    !proposal ||
+    Array.isArray(proposal) ||
+    typeof proposal !== 'object' ||
+    Object.keys(proposal).length !== PROPOSAL_FIELD_COUNT ||
+    !hasOwn(proposal, 'steps')
+  )
+    throw new Error('invalid proposal')
   const steps = (proposal as { steps: unknown }).steps
-  if (!Array.isArray(steps) || steps.length > MAX_STEPS) throw new Error('invalid steps')
+  if (!Array.isArray(steps) || steps.length > MAX_STEPS)
+    throw new Error('invalid steps')
   return steps.map((step) => {
-    if (!step || Array.isArray(step) || typeof step !== 'object' ||
-        Object.keys(step).length !== STEP_FIELD_COUNT || !hasOwn(step, 'capability') || !hasOwn(step, 'args')) {
+    if (
+      !step ||
+      Array.isArray(step) ||
+      typeof step !== 'object' ||
+      Object.keys(step).length !== STEP_FIELD_COUNT ||
+      !hasOwn(step, 'capability') ||
+      !hasOwn(step, 'args')
+    ) {
       throw new Error('invalid step')
     }
     const { capability, args } = step as Step
-    if (typeof capability !== 'string' || !registry.has(capability)) throw new Error('unknown capability')
+    if (typeof capability !== 'string' || !registry.has(capability))
+      throw new Error('unknown capability')
     return { capability, args }
   })
 }

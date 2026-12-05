@@ -1,8 +1,21 @@
-import type { Capability, CompletedStep, FailedStep, PlanRequest, RuntimeStatus, Step } from '../types/index.js'
+import type {
+  Capability,
+  CompletedStep,
+  FailedStep,
+  PlanRequest,
+  RuntimeStatus,
+  Step,
+} from '../types/index.js'
 import { safeData } from '../validation/safe-data.js'
 
 type FailedReason = FailedStep['reason']
-type EmptyStatus = 'no_changes' | 'invalid_plan' | 'planner_error' | 'context_error' | 'stale_planning' | 'cancelled'
+type EmptyStatus =
+  | 'no_changes'
+  | 'invalid_plan'
+  | 'planner_error'
+  | 'context_error'
+  | 'stale_planning'
+  | 'cancelled'
 
 export function emptyResult(status: EmptyStatus): RuntimeStatus {
   return { status, completed: [], unattempted: [] }
@@ -18,12 +31,21 @@ export function failure(
   return {
     status: 'failed',
     completed,
-    failed: { index, step: failedStep, reason, outcomeUnknown: reason === 'execution_error' },
+    failed: {
+      index,
+      step: failedStep,
+      reason,
+      outcomeUnknown: reason === 'execution_error',
+    },
     unattempted: steps.slice(index + 1),
   }
 }
 
-export function rejection(steps: Step[], index: number, completed: CompletedStep[]): RuntimeStatus {
+export function rejection(
+  steps: Step[],
+  index: number,
+  completed: CompletedStep[],
+): RuntimeStatus {
   const declinedStep = steps[index]!
   return {
     status: 'rejected',
@@ -54,17 +76,25 @@ export function completedResult(completed: CompletedStep[]): RuntimeStatus {
   return { status: 'completed', completed, unattempted: [] }
 }
 
-export function plannerCapabilities(guidance: PlanRequest['capabilities']): PlanRequest['capabilities'] {
+export function plannerCapabilities(
+  guidance: PlanRequest['capabilities'],
+): PlanRequest['capabilities'] {
   return guidance.map((capability) => ({
     name: capability.name,
     description: capability.description,
-    ...(capability.parameters === undefined ? {} : { parameters: safeData(capability.parameters) }),
+    ...(capability.parameters === undefined
+      ? {}
+      : { parameters: safeData(capability.parameters) }),
   }))
 }
 
 /** Revalidate the original data after parsing: schemas may transform or drop fields. */
-export function parseStepArguments(capability: Capability<unknown>, step: Step): unknown {
+export function parseStepArguments(
+  capability: Capability<unknown>,
+  step: Step,
+): unknown {
   const parsedArguments = safeData(capability.schema.parse(safeData(step.args)))
-  if (JSON.stringify(parsedArguments) !== JSON.stringify(step.args)) throw new Error('invalid arguments')
+  if (JSON.stringify(parsedArguments) !== JSON.stringify(step.args))
+    throw new Error('invalid arguments')
   return parsedArguments
 }

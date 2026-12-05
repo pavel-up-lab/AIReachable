@@ -8,9 +8,14 @@ const parameters = {
 }
 const schema = {
   parse(input: unknown): { id: string } {
-    if (!input || typeof input !== 'object' || Array.isArray(input) ||
-        Object.keys(input).length !== 1 || !Object.hasOwn(input, 'id') ||
-        typeof (input as { id: unknown }).id !== 'string') {
+    if (
+      !input ||
+      typeof input !== 'object' ||
+      Array.isArray(input) ||
+      Object.keys(input).length !== 1 ||
+      !Object.hasOwn(input, 'id') ||
+      typeof (input as { id: unknown }).id !== 'string'
+    ) {
       throw new Error('invalid id')
     }
     return { id: (input as { id: string }).id }
@@ -50,9 +55,13 @@ describe('original public API compatibility', () => {
   it('retains backend confirmation and live authorization with a handwritten schema', async () => {
     let allowed = true
     let savedId: string | null = null
-    const execute = vi.fn(({ id }: { id: string }) => { savedId = id })
+    const execute = vi.fn(({ id }: { id: string }) => {
+      savedId = id
+    })
     const planner: Planner = {
-      propose: async () => ({ steps: [{ capability: 'note.save', args: { id: 'n1' } }] }),
+      propose: async () => ({
+        steps: [{ capability: 'note.save', args: { id: 'n1' } }],
+      }),
     }
     const capability: Capability<{ id: string }> = {
       name: 'note.save',
@@ -64,15 +73,19 @@ describe('original public API compatibility', () => {
       execute,
     }
     const runtime = new CapabilityRuntime({
-      planner, capabilities: [capability], getContext: () => ({ savedId }),
+      planner,
+      capabilities: [capability],
+      getContext: () => ({ savedId }),
     })
     expect(await runtime.request('Save a note')).toMatchObject({
-      status: 'pending', effect: 'backend',
+      status: 'pending',
+      effect: 'backend',
     })
     expect(execute).not.toHaveBeenCalled()
     allowed = false
     expect(await runtime.confirm()).toMatchObject({
-      status: 'failed', failed: { reason: 'denied' },
+      status: 'failed',
+      failed: { reason: 'denied' },
     })
     expect(execute).not.toHaveBeenCalled()
     allowed = true

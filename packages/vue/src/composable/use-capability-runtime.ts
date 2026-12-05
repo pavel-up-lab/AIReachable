@@ -1,6 +1,12 @@
 import { CapabilityRuntime, isPending } from '@aireachable/core'
 import type { RuntimeOptions, RuntimeStatus } from '@aireachable/core'
-import { computed, getCurrentScope, onScopeDispose, shallowReadonly, shallowRef } from 'vue'
+import {
+  computed,
+  getCurrentScope,
+  onScopeDispose,
+  shallowReadonly,
+  shallowRef,
+} from 'vue'
 import type { ComputedRef, ShallowRef } from 'vue'
 
 /** Invalid action timing or use after the owning scope has been disposed. */
@@ -34,7 +40,9 @@ function pendingStatus(status: RuntimeStatus | null): PendingStatus | null {
  * One isolated runtime per invocation. getContext must create plain JSON-safe data,
  * not return a Vue reactive proxy (including nested reactive values).
  */
-export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntimeComposable {
+export function useCapabilityRuntime(
+  options: RuntimeOptions,
+): CapabilityRuntimeComposable {
   const runtime = new CapabilityRuntime(options)
   const status = shallowRef<RuntimeStatus | null>(null)
   const pending = computed(() => pendingStatus(status.value))
@@ -71,7 +79,9 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
     if (!pendingStatus(status.value)) misuse(message)
   }
 
-  async function run(action: (signal: AbortSignal) => Promise<RuntimeStatus>): Promise<RuntimeStatus> {
+  async function run(
+    action: (signal: AbortSignal) => Promise<RuntimeStatus>,
+  ): Promise<RuntimeStatus> {
     assertUsable()
     const actionController = new AbortController()
     activeController = actionController
@@ -82,7 +92,8 @@ export function useCapabilityRuntime(options: RuntimeOptions): CapabilityRuntime
       if (!disposed) status.value = actionResult
       return actionResult
     } catch (cause) {
-      if (!disposed) error.value = cause instanceof Error ? cause : new Error(String(cause))
+      if (!disposed)
+        error.value = cause instanceof Error ? cause : new Error(String(cause))
       throw cause
     } finally {
       if (activeController === actionController) {

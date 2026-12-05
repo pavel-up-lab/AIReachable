@@ -8,7 +8,10 @@ describe('optional authoring helpers', () => {
     const capability = defineCapability({
       name: 'counter.save',
       description: 'Persist a positive count',
-      args: { amount: { type: 'integer', minimum: 1 }, label: { type: 'string', minLength: 1 } },
+      args: {
+        amount: { type: 'integer', minimum: 1 },
+        label: { type: 'string', minLength: 1 },
+      },
       effect: 'backend',
       available: ({ amount, label }) => amount > 0 && label.length > 0,
       authorize: ({ amount }) => amount === 2,
@@ -18,10 +21,19 @@ describe('optional authoring helpers', () => {
     const runtime = createCapabilityBuilder({
       propose: async ({ capabilities }) => {
         guidance = capabilities[0]?.parameters
-        return { steps: [{ capability: 'counter.save', args: { amount: 2, label: 'release' } }] }
+        return {
+          steps: [
+            { capability: 'counter.save', args: { amount: 2, label: 'release' } },
+          ],
+        }
       },
-    }).add(sameContract).build(() => ({}))
-    expect(await runtime.request('Save')).toMatchObject({ status: 'pending', effect: 'backend' })
+    })
+      .add(sameContract)
+      .build(() => ({}))
+    expect(await runtime.request('Save')).toMatchObject({
+      status: 'pending',
+      effect: 'backend',
+    })
     expect(guidance).toMatchObject({
       additionalProperties: false,
       required: ['amount', 'label'],
@@ -33,27 +45,38 @@ describe('optional authoring helpers', () => {
   })
 
   it('rejects invalid inline shapes instead of accepting unchecked arguments', () => {
-    expect(() => defineCapability({
-      name: 'invalid',
-      description: 'Invalid shape',
-      args: { amount: { type: 'integer', minimum: 2, maximum: 1 } },
-      effect: 'local',
-      execute: () => {},
-    })).toThrow('args.amount.minimum: cannot exceed maximum')
+    expect(() =>
+      defineCapability({
+        name: 'invalid',
+        description: 'Invalid shape',
+        args: { amount: { type: 'integer', minimum: 2, maximum: 1 } },
+        effect: 'local',
+        execute: () => {},
+      }),
+    ).toThrow('args.amount.minimum: cannot exceed maximum')
   })
 
   it('keeps schema-inferred args and delegates runtime checks', async () => {
     let count = 0
-    const execute = vi.fn(({ amount }: { amount: number }) => { count += amount })
+    const execute = vi.fn(({ amount }: { amount: number }) => {
+      count += amount
+    })
     const add = defineCapability({
       name: 'counter.add',
       description: 'Add a positive integer',
       schema: {
         parse(input: unknown): { amount: number } {
-          if (!input || typeof input !== 'object' || Array.isArray(input) ||
-              Object.keys(input).length !== 1 || !('amount' in input) ||
-              typeof input.amount !== 'number' || !Number.isSafeInteger(input.amount) ||
-              input.amount < 1) throw new Error('Invalid amount')
+          if (
+            !input ||
+            typeof input !== 'object' ||
+            Array.isArray(input) ||
+            Object.keys(input).length !== 1 ||
+            !('amount' in input) ||
+            typeof input.amount !== 'number' ||
+            !Number.isSafeInteger(input.amount) ||
+            input.amount < 1
+          )
+            throw new Error('Invalid amount')
           return { amount: input.amount }
         },
       },
@@ -62,8 +85,12 @@ describe('optional authoring helpers', () => {
       execute,
     })
     const runtime = createCapabilityBuilder({
-      propose: async () => ({ steps: [{ capability: 'counter.add', args: { amount: 2 } }] }),
-    }).add(add).build(() => ({ count }))
+      propose: async () => ({
+        steps: [{ capability: 'counter.add', args: { amount: 2 } }],
+      }),
+    })
+      .add(add)
+      .build(() => ({ count }))
     expect(await runtime.request('Add two')).toMatchObject({ status: 'completed' })
     expect(count).toBe(2)
     expect(execute).toHaveBeenCalledWith({ amount: 2 })
@@ -80,8 +107,13 @@ describe('optional authoring helpers', () => {
     })
     const runtime = createCapabilityBuilder({
       propose: async () => ({ steps: [{ capability: 'counter.save', args: {} }] }),
-    }).add(save).build(() => ({}))
-    expect(await runtime.request('Save')).toMatchObject({ status: 'pending', effect: 'backend' })
+    })
+      .add(save)
+      .build(() => ({}))
+    expect(await runtime.request('Save')).toMatchObject({
+      status: 'pending',
+      effect: 'backend',
+    })
     expect(execute).not.toHaveBeenCalled()
     expect(await runtime.confirm()).toMatchObject({ status: 'completed' })
     expect(execute).toHaveBeenCalledOnce()
@@ -95,39 +127,65 @@ describe('optional authoring helpers', () => {
       effect: 'local',
       execute: () => {},
     })
-    expect(() => createCapabilityBuilder({ propose: async () => ({ steps: [] }) })
-      .add(duplicate).add(duplicate).build(() => ({}))).toThrow('invalid capability declaration')
+    expect(() =>
+      createCapabilityBuilder({ propose: async () => ({ steps: [] }) })
+        .add(duplicate)
+        .add(duplicate)
+        .build(() => ({})),
+    ).toThrow('invalid capability declaration')
   })
 
   it('infers callback arguments in the short form and retains optional checks', async () => {
     let allowed = false
     const execute = vi.fn()
     const save = defineCapability(
-      'counter.save', 'Save the counter',
-      { parse(input: unknown): { amount: number } {
-        if (!input || typeof input !== 'object' || Array.isArray(input) ||
-            Object.keys(input).length !== 1 || !('amount' in input) ||
-            typeof input.amount !== 'number') throw new Error('Invalid amount')
-        return { amount: input.amount }
-      } },
+      'counter.save',
+      'Save the counter',
+      {
+        parse(input: unknown): { amount: number } {
+          if (
+            !input ||
+            typeof input !== 'object' ||
+            Array.isArray(input) ||
+            Object.keys(input).length !== 1 ||
+            !('amount' in input) ||
+            typeof input.amount !== 'number'
+          )
+            throw new Error('Invalid amount')
+          return { amount: input.amount }
+        },
+      },
       'backend',
       ({ amount }) => execute(amount),
-      { authorize: ({ amount }) => allowed && amount === 2, parameters: { type: 'object' } },
+      {
+        authorize: ({ amount }) => allowed && amount === 2,
+        parameters: { type: 'object' },
+      },
     )
     const runtime = createCapabilityBuilder({
-      propose: async () => ({ steps: [{ capability: 'counter.save', args: { amount: 2 } }] }),
-    }).add(save).build(() => ({}))
+      propose: async () => ({
+        steps: [{ capability: 'counter.save', args: { amount: 2 } }],
+      }),
+    })
+      .add(save)
+      .build(() => ({}))
     expect(await runtime.request('Save')).toMatchObject({
-      status: 'failed', failed: { reason: 'denied' },
+      status: 'failed',
+      failed: { reason: 'denied' },
     })
     allowed = true
-    expect(await runtime.request('Save')).toMatchObject({ status: 'pending', effect: 'backend' })
+    expect(await runtime.request('Save')).toMatchObject({
+      status: 'pending',
+      effect: 'backend',
+    })
     expect(execute).not.toHaveBeenCalled()
     expect(await runtime.confirm()).toMatchObject({ status: 'completed' })
     expect(execute).toHaveBeenCalledWith(2)
   })
 
   it('rejects missing required fields instead of creating an incomplete capability', () => {
-    expect(() => (defineCapability as (...args: unknown[]) => unknown)('name')).toThrow(TypeError)
+    expect(() => (defineCapability as (...args: unknown[]) => unknown)('name')).toThrow(
+      TypeError,
+    )
   })
 })

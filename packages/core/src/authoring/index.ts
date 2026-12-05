@@ -6,9 +6,15 @@ export { defineArguments } from './arguments.js'
 export type { ArgumentField, ArgumentShape, ArgumentValues } from './arguments.js'
 
 type Schema<T> = Capability<T>['schema']
-type Options<T> = Pick<Capability<T>, 'parameters' | 'available' | 'authorize' | 'confirmation'>
+type Options<T> = Pick<
+  Capability<T>,
+  'parameters' | 'available' | 'authorize' | 'confirmation'
+>
 type Arguments<T> = { schema: Schema<T>; parameters: unknown }
-type InlineCapability<S extends ArgumentShape> = Omit<Capability<ArgumentValues<S>>, 'schema' | 'parameters'> & {
+type InlineCapability<S extends ArgumentShape> = Omit<
+  Capability<ArgumentValues<S>>,
+  'schema' | 'parameters'
+> & {
   args: S
 }
 
@@ -41,7 +47,12 @@ export function defineCapability<T>(
     }
     return nameOrCapability
   }
-  if (description === undefined || schema === undefined || effect === undefined || execute === undefined) {
+  if (
+    description === undefined ||
+    schema === undefined ||
+    effect === undefined ||
+    execute === undefined
+  ) {
     const missing = [
       ['description', description],
       ['schema', schema],
@@ -66,8 +77,16 @@ export function createCapabilityBuilder(planner: Planner) {
   }
   const builder = {
     add,
-    build(getContext: () => unknown, options?: Pick<RuntimeOptions, 'onEvent'>): CapabilityRuntime {
-      return new CapabilityRuntime({ planner, capabilities: [...capabilities], getContext, ...options })
+    build(
+      getContext: () => unknown,
+      options?: Pick<RuntimeOptions, 'onEvent'>,
+    ): CapabilityRuntime {
+      return new CapabilityRuntime({
+        planner,
+        capabilities: [...capabilities],
+        getContext,
+        ...options,
+      })
     },
   }
   return builder

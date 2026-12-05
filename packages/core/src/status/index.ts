@@ -14,11 +14,15 @@ export type PlanSummary = {
 }
 
 /** Exhaustive branch helpers; no status data or arguments are logged. */
-export function isPending(status: RuntimeStatus): status is Extract<RuntimeStatus, { status: 'pending' }> {
+export function isPending(
+  status: RuntimeStatus,
+): status is Extract<RuntimeStatus, { status: 'pending' }> {
   return status.status === 'pending'
 }
 
-export function isFailure(status: RuntimeStatus): status is Extract<RuntimeStatus, { status: 'failed' }> {
+export function isFailure(
+  status: RuntimeStatus,
+): status is Extract<RuntimeStatus, { status: 'failed' }> {
   return status.status === 'failed'
 }
 
@@ -31,10 +35,17 @@ export function progress(status: RuntimeStatus): {
 
 /** UI-ready plan progress without exposing model arguments or promising rollback. */
 export function summarizePlan(status: RuntimeStatus): PlanSummary {
-  const completed = status.completed.map(({ index, step }) => ({ index, capability: step.capability }))
+  const completed = status.completed.map(({ index, step }) => ({
+    index,
+    capability: step.capability,
+  }))
   let current: PlanSummary['current'] = null
   if (status.status === 'pending') {
-    current = { index: status.pending.index, capability: status.pending.step.capability, state: 'pending' }
+    current = {
+      index: status.pending.index,
+      capability: status.pending.step.capability,
+      state: 'pending',
+    }
   } else if (status.status === 'failed') {
     current = {
       index: status.failed.index,
@@ -44,10 +55,15 @@ export function summarizePlan(status: RuntimeStatus): PlanSummary {
       outcomeUnknown: status.failed.outcomeUnknown,
     }
   } else if (status.status === 'rejected') {
-    current = { index: status.declined.index, capability: status.declined.step.capability, state: 'rejected' }
+    current = {
+      index: status.declined.index,
+      capability: status.declined.step.capability,
+      state: 'rejected',
+    }
   }
   // `unattempted` includes the current step for pending/rejected, but excludes it for failed.
-  const firstRemainingIndex = status.status === 'pending' || status.status === 'rejected' ? 1 : 0
+  const firstRemainingIndex =
+    status.status === 'pending' || status.status === 'rejected' ? 1 : 0
   const remaining = status.unattempted
     .slice(firstRemainingIndex)
     .map((step) => ({ capability: step.capability }))
