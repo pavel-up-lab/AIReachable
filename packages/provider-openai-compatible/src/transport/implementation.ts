@@ -1,12 +1,31 @@
-import {
-  DEFAULT_TIMEOUT_MS, validateEndpoint,
-} from '../config/index.js';
+import { DEFAULT_TIMEOUT_MS, validateEndpoint } from '../config/index.js';
 import type {
   OpenAICompatibleProviderOptions, OpenAICompatibleProvider, PlanRequest,
 } from '../config/index.js';
 import { buildRequestBody } from './request.js';
 import { parseCompletion, PlannerResponseTooLargeError, readBounded } from './response.js';
 import { expandCompactPlan } from './compact.js';
+
+const JSON_CONTENT_TYPE = /^application\/(?:json|[a-z0-9!#$&^_.+-]+\+json)(?:\s*;|$)/i;
+const SAFE_ERRORS = new Set([
+  "Planner endpoint returned a non-success status",
+  "Planner endpoint returned an unexpected content type",
+  "Planner endpoint returned invalid JSON",
+  "Planner endpoint returned an incomplete completion",
+  "Planner endpoint returned invalid proposal JSON",
+  "Planner endpoint returned invalid compact plan",
+]);
+
+function validateResponse(response: Response): void {
+  if (response?.status !== 200) {
+    // Never include server error bodies, URLs, or echoed credentials.
+    throw new Error("Planner endpoint returned a non-success status");
+  }
+  const contentType = response.headers.get("content-type");
+  if (!contentType || !JSON_CONTENT_TYPE.test(contentType)) {
+    throw new Error("Planner endpoint returned an unexpected content type");
+  }
+}
 
 /**
  * An HTTP-only adapter. Its output is never authority to call a capability:
@@ -72,14 +91,7 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleProvider
           }),
           aborted,
         ]);
-        if (response?.status !== 200) {
-          // Never include server error bodies, URLs, or echoed credentials.
-          throw new Error("Planner endpoint returned a non-success status");
-        }
-        const contentType = response.headers.get("content-type");
-        if (!contentType || !/^application\/(?:json|[a-z0-9!#$&^_.+-]+\+json)(?:\s*;|$)/i.test(contentType)) {
-          throw new Error("Planner endpoint returned an unexpected content type");
-        }
+        validateResponse(response);
         const bytes = await Promise.race([
           readBounded(response, controller.signal),
           aborted,
@@ -101,12 +113,3 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleProvider
     },
   };
 }
-
-const SAFE_ERRORS = new Set([
-  "Planner endpoint returned a non-success status",
-  "Planner endpoint returned an unexpected content type",
-  "Planner endpoint returned invalid JSON",
-  "Planner endpoint returned an incomplete completion",
-  "Planner endpoint returned invalid proposal JSON",
-  "Planner endpoint returned invalid compact plan",
-]);

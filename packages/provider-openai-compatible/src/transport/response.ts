@@ -6,6 +6,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function completionContent(value: unknown): string {
+  const choices = isRecord(value) ? value.choices : undefined;
+  const choice = Array.isArray(choices) && choices.length === 1 ? choices[0] : undefined;
+  const message = isRecord(choice) ? choice.message : undefined;
+  if (!isRecord(choice) || choice.finish_reason !== "stop" ||
+      !isRecord(message) || message.role !== "assistant" ||
+      typeof message.content !== "string" || !message.content.trim()) {
+    throw new Error("Planner endpoint returned an incomplete completion");
+  }
+  return message.content;
+}
+
 export async function readBounded(response: Response, signal: AbortSignal): Promise<Uint8Array> {
   if (!response.body?.getReader) throw new Error("Planner response has no readable body");
   const reader = response.body.getReader();
@@ -45,17 +57,9 @@ export function parseCompletion(bytes: Uint8Array): unknown {
   } catch {
     throw new Error("Planner endpoint returned invalid JSON");
   }
-  const choices = isRecord(completion) ? completion.choices : undefined;
-  if (!Array.isArray(choices) || choices.length !== 1 ||
-      !isRecord(choices[0]) || choices[0].finish_reason !== "stop" ||
-      !isRecord(choices[0].message) ||
-      choices[0].message.role !== "assistant" ||
-      typeof choices[0].message.content !== "string" ||
-      !choices[0].message.content.trim()) {
-    throw new Error("Planner endpoint returned an incomplete completion");
-  }
+  const content = completionContent(completion);
   try {
-    return JSON.parse(choices[0].message.content);
+    return JSON.parse(content);
   } catch {
     throw new Error("Planner endpoint returned invalid proposal JSON");
   }
