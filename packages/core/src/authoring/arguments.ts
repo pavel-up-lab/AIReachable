@@ -50,6 +50,36 @@ function nonnegative(value: unknown, path: string): void {
   }
 }
 
+function boundedInteger(field: Record<string, unknown>, path: string): Record<string, unknown> {
+  options(field, path, ['type', 'minimum', 'maximum'])
+  for (const bound of ['minimum', 'maximum'] as const) {
+    if (field[bound] !== undefined && !Number.isSafeInteger(field[bound])) {
+      throw new TypeError(`${path}.${bound}: expected a safe integer`)
+    }
+  }
+  if (field.minimum !== undefined && field.maximum !== undefined &&
+      (field.minimum as number) > (field.maximum as number)) {
+    throw new TypeError(`${path}.minimum: cannot exceed maximum`)
+  }
+  return { type: 'integer',
+    ...(field.minimum === undefined ? {} : { minimum: field.minimum }),
+    ...(field.maximum === undefined ? {} : { maximum: field.maximum }) }
+}
+
+function arraySchema(field: Record<string, unknown>, path: string, depth: number, budget: Budget): Record<string, unknown> {
+  options(field, path, ['type', 'items', 'minItems', 'maxItems'])
+  if (!own(field, 'items')) throw new TypeError(`${path}.items: required`)
+  nonnegative(field.minItems, `${path}.minItems`)
+  nonnegative(field.maxItems, `${path}.maxItems`)
+  if (field.minItems !== undefined && field.maxItems !== undefined &&
+      (field.minItems as number) > (field.maxItems as number)) {
+    throw new TypeError(`${path}.minItems: cannot exceed maxItems`)
+  }
+  return { type: 'array', items: fieldSchema(field.items, `${path}.items`, depth + 1, budget),
+    ...(field.minItems === undefined ? {} : { minItems: field.minItems }),
+    ...(field.maxItems === undefined ? {} : { maxItems: field.maxItems }) }
+}
+
 function fieldSchema(input: unknown, path: string, depth: number, budget: Budget): Record<string, unknown> {
   const field = record(input, path)
   visit(field, path, depth, budget)
@@ -67,37 +97,13 @@ function fieldSchema(input: unknown, path: string, depth: number, budget: Budget
       options(field, path, ['type'])
       return { type }
     }
-    if (type === 'integer') {
-      options(field, path, ['type', 'minimum', 'maximum'])
-      for (const bound of ['minimum', 'maximum'] as const) {
-        if (field[bound] !== undefined && !Number.isSafeInteger(field[bound])) {
-          throw new TypeError(`${path}.${bound}: expected a safe integer`)
-        }
-      }
-      if (field.minimum !== undefined && field.maximum !== undefined &&
-          (field.minimum as number) > (field.maximum as number)) {
-        throw new TypeError(`${path}.minimum: cannot exceed maximum`)
-      }
-      return { type,
-        ...(field.minimum === undefined ? {} : { minimum: field.minimum }),
-        ...(field.maximum === undefined ? {} : { maximum: field.maximum }) }
-    }
+    if (type === 'integer') return boundedInteger(field, path)
     if (type === 'object') {
       options(field, path, ['type', 'properties'])
       if (!own(field, 'properties')) throw new TypeError(`${path}.properties: required`)
       return objectSchema(field.properties, `${path}.properties`, depth + 1, budget)
     }
-    options(field, path, ['type', 'items', 'minItems', 'maxItems'])
-    if (!own(field, 'items')) throw new TypeError(`${path}.items: required`)
-    nonnegative(field.minItems, `${path}.minItems`)
-    nonnegative(field.maxItems, `${path}.maxItems`)
-    if (field.minItems !== undefined && field.maxItems !== undefined &&
-        (field.minItems as number) > (field.maxItems as number)) {
-      throw new TypeError(`${path}.minItems: cannot exceed maxItems`)
-    }
-    return { type, items: fieldSchema(field.items, `${path}.items`, depth + 1, budget),
-      ...(field.minItems === undefined ? {} : { minItems: field.minItems }),
-      ...(field.maxItems === undefined ? {} : { maxItems: field.maxItems }) }
+    return arraySchema(field, path, depth, budget)
   } finally {
     budget.active.delete(field)
   }
@@ -123,6 +129,15 @@ function objectSchema(input: unknown, path: string, depth: number, budget: Budge
   }
 }
 
+function validObject(value: unknown, definition: Record<string, unknown>): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const names = definition.required as string[]
+  const properties = definition.properties as Record<string, Record<string, unknown>>
+  return Object.keys(value).length === names.length &&
+    names.every((name) => own(value, name) &&
+      validate((value as Record<string, unknown>)[name], properties[name]!))
+}
+
 function validate(value: unknown, definition: Record<string, unknown>): boolean {
   switch (definition.type) {
     case 'string':
@@ -139,14 +154,8 @@ function validate(value: unknown, definition: Record<string, unknown>): boolean 
         (definition.minItems === undefined || value.length >= (definition.minItems as number)) &&
         (definition.maxItems === undefined || value.length <= (definition.maxItems as number)) &&
         value.every((item) => validate(item, definition.items as Record<string, unknown>))
-    case 'object': {
-      if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-      const names = definition.required as string[]
-      const properties = definition.properties as Record<string, Record<string, unknown>>
-      return Object.keys(value).length === names.length &&
-        names.every((name) => own(value, name) &&
-          validate((value as Record<string, unknown>)[name], properties[name]!))
-    }
+    case 'object':
+      return validObject(value, definition)
     default:
       return false
   }
