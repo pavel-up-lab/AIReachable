@@ -4,7 +4,19 @@
 
 AIReachable вызывает **зарегистрированные приложением функции, предложенные планировщиком**. Модель видит имена, описания, подсказки для аргументов и небольшой контекст приложения; она не исследует компоненты и не нажимает кнопки в DOM. Независимое от UI ядро проверяет каждый предложенный шаг и по умолчанию требует подтверждение.
 
-> `@aireachable/core` и `@aireachable/vue` опубликованы в версии `0.2.0`; `@aireachable/provider-openai-compatible@0.2.0` подготовлен к публикации. Юридическая проверка бренда/товарного знака AIReachable не завершена. В составе библиотеки нет backend приложения или production-прокси модели.
+## Установка из npm
+
+| Пакет | Назначение |
+| --- | --- |
+| [`@aireachable/core`](https://www.npmjs.com/package/@aireachable/core) | Независимое от фреймворка ядро |
+| [`@aireachable/vue`](https://www.npmjs.com/package/@aireachable/vue) | Адаптер для Vue 3 |
+| [`@aireachable/provider-openai-compatible`](https://www.npmjs.com/package/@aireachable/provider-openai-compatible) | Провайдер для OpenAI-совместимых моделей |
+
+```sh
+npm install @aireachable/core @aireachable/vue @aireachable/provider-openai-compatible
+```
+
+Устанавливайте только нужные приложению пакеты: Vue-адаптер и провайдер необязательны. Все три опубликованы в версии `0.2.0`. Юридическая проверка бренда/товарного знака AIReachable не завершена. В составе библиотеки нет backend приложения или production-прокси модели.
 
 ## Документация
 

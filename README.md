@@ -4,7 +4,19 @@
 
 AIReachable runs **application-registered functions proposed by a planner**. The model sees their names, descriptions, argument hints and a small application-provided context; it does not inspect components or click the DOM. The framework-independent core validates each proposal and asks for confirmation by default.
 
-> `@aireachable/core` and `@aireachable/vue` are published at `0.2.0`; `@aireachable/provider-openai-compatible@0.2.0` is prepared for publication. The brand/trademark has not been legally cleared. The code has no application backend or production model proxy.
+## Install from npm
+
+| Package | Purpose |
+| --- | --- |
+| [`@aireachable/core`](https://www.npmjs.com/package/@aireachable/core) | Framework-independent runtime |
+| [`@aireachable/vue`](https://www.npmjs.com/package/@aireachable/vue) | Vue 3 adapter |
+| [`@aireachable/provider-openai-compatible`](https://www.npmjs.com/package/@aireachable/provider-openai-compatible) | OpenAI-compatible planner |
+
+```sh
+npm install @aireachable/core @aireachable/vue @aireachable/provider-openai-compatible
+```
+
+Install only the packages your application needs; Vue and the provider are optional. All three are published at `0.2.0`. The brand/trademark has not been legally cleared. The code has no application backend or production model proxy.
 
 ## Documentation
 
