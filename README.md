@@ -16,7 +16,7 @@ AIReachable runs **application-registered functions proposed by a planner**. The
 npm install @aireachable/core @aireachable/vue @aireachable/provider-openai-compatible
 ```
 
-Install only the packages your application needs; Vue and the provider are optional. All three are published at `0.2.0`. The brand/trademark has not been legally cleared. The code has no application backend or production model proxy.
+Install only the packages your application needs; Vue and the provider are optional. All three are published at `0.2.0`.
 
 ## Documentation
 
