@@ -12,6 +12,7 @@
   "dependencies": {
     "@aireachable/core": "workspace:*",
     "@aireachable/provider-openai-compatible": "workspace:*",
+    "@aireachable/webmcp": "workspace:*",
     "@aireachable/vue": "workspace:*",
     "vue": "^3.5.0",
     "vue-i18n": "^11.4.25"

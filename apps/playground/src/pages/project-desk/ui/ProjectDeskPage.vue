@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, effectScope, reactive, ref, shallowRef, watch } from 'vue'
+import {
+  computed,
+  effectScope,
+  onUnmounted,
+  reactive,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   createProject,
@@ -14,6 +22,8 @@ import {
 import type { Project, ProjectInput, ProjectStatus } from '../../../entities/project'
 import { useAssistant } from '../../../features/assistant'
 import type { RuntimeOptions } from '@aireachable/core'
+import { registerPlanTools } from '@aireachable/webmcp'
+import { externalPlanOptions } from '../../../app/providers/integration'
 
 const props = defineProps<{ runtimeOptions: RuntimeOptions | null }>()
 const emit = defineEmits<{ modelBusyChange: [busy: boolean] }>()
@@ -25,6 +35,54 @@ const prompt = ref(t('samplePrompt'))
 const elapsedMs = ref<number | null>(null)
 type Assistant = ReturnType<typeof useAssistant>
 const assistant = shallowRef<Assistant | null>(null)
+const externalScope = effectScope()
+const externalAssistant = externalScope.run(() => useAssistant(externalPlanOptions))!
+const currentAssistant = shallowRef<Assistant>(externalAssistant)
+let externalActive = true
+let externalRegistration: AbortController | null = null
+
+void registerPlanTools({
+  describe: () => externalAssistant.describe(),
+  submit: async (proposal, signal, expectedContext) => {
+    if (
+      !externalActive ||
+      signal.aborted ||
+      busy.value ||
+      status.value?.status === 'pending'
+    ) {
+      throw new Error('tool unavailable')
+    }
+
+    currentAssistant.value = externalAssistant
+    showStatus.value = true
+    noticeKey.value = ''
+    elapsedMs.value = null
+
+    const cancel = () => externalAssistant.cancel()
+    signal.addEventListener('abort', cancel, { once: true })
+
+    try {
+      return await externalAssistant.submit(proposal, expectedContext)
+    } finally {
+      signal.removeEventListener('abort', cancel)
+      if (signal.aborted && externalAssistant.pending.value) {
+        externalAssistant.reject()
+      }
+    }
+  },
+}).then((controller) => {
+  if (externalActive) externalRegistration = controller
+  else controller?.abort()
+})
+
+onUnmounted(() => {
+  externalActive = false
+  externalRegistration?.abort()
+  externalAssistant.cancel()
+  if (externalAssistant.pending.value) externalAssistant.reject()
+  externalScope.stop()
+})
+
 watch(
   () => props.runtimeOptions,
   (options, _, onCleanup) => {
@@ -36,19 +94,25 @@ watch(
     const scope = effectScope()
     const instance = scope.run(() => useAssistant(options))!
     assistant.value = instance
+    currentAssistant.value = instance
     elapsedMs.value = null
 
     onCleanup(() => {
       instance.cancel()
+      if (instance.pending.value) instance.reject()
+      if (currentAssistant.value === instance)
+        currentAssistant.value = externalAssistant
       scope.stop()
     })
   },
   { immediate: true },
 )
 
-const status = computed(() => assistant.value?.status.value ?? null)
-const busy = computed(() => assistant.value?.busy.value ?? false)
-const error = computed(() => assistant.value?.error.value ?? null)
+const status = computed(() => currentAssistant.value.status.value)
+const busy = computed(
+  () => externalAssistant.busy.value || (assistant.value?.busy.value ?? false),
+)
+const error = computed(() => currentAssistant.value.error.value)
 watch(
   [busy, status],
   ([working, current]) =>
@@ -137,8 +201,9 @@ function removeProject(): void {
 }
 
 async function requestPlan(): Promise<void> {
-  if (!assistant.value) return
+  if (!assistant.value || busy.value || status.value?.status === 'pending') return
 
+  currentAssistant.value = assistant.value
   showStatus.value = true
   noticeKey.value = ''
   elapsedMs.value = null
@@ -155,17 +220,15 @@ async function requestPlan(): Promise<void> {
 }
 
 async function confirmPlan(): Promise<void> {
-  if (!assistant.value) return
-
   try {
-    await assistant.value.confirm()
+    await currentAssistant.value.confirm()
   } catch {
     /* Exposed by the composable. */
   }
 }
 
 function rejectPlan(): void {
-  assistant.value?.reject()
+  currentAssistant.value.reject()
 }
 
 function reset(): void {
@@ -373,12 +436,13 @@ function reset(): void {
             </button>
           </div>
           <p v-if="!assistant" class="hint">{{ t('modelRequired') }}</p>
+          <p class="hint">{{ t('webmcpHint') }}</p>
           <p class="hint">{{ t('assistantHint') }}</p>
           <div class="divider"></div>
           <h3>{{ t('capabilities') }}</h3>
           <ul class="capabilities">
             <li
-              v-for="capability in runtimeOptions?.capabilities ?? []"
+              v-for="capability in externalPlanOptions.capabilities"
               :key="capability.name"
             >
               <code>{{ capability.name }}</code><span>{{

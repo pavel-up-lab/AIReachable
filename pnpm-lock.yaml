@@ -29,6 +29,9 @@ importers:
       '@aireachable/vue':
         specifier: workspace:*
         version: link:../../packages/vue
+      '@aireachable/webmcp':
+        specifier: workspace:*
+        version: link:../../packages/webmcp
       vue:
         specifier: ^3.5.0
         version: 3.5.47(typescript@5.9.3)
@@ -81,6 +84,12 @@ importers:
       vue:
         specifier: ^3.5.0
         version: 3.5.47(typescript@5.9.3)
+
+  packages/webmcp:
+    dependencies:
+      '@aireachable/core':
+        specifier: workspace:^
+        version: link:../core
 
 packages:
 

@@ -1,5 +1,10 @@
 import { CapabilityRuntime, isPending } from '@aireachable/core'
-import type { RequestOptions, RuntimeOptions, RuntimeStatus } from '@aireachable/core'
+import type {
+  PlanRequest,
+  RequestOptions,
+  RuntimeOptions,
+  RuntimeStatus,
+} from '@aireachable/core'
 import {
   computed,
   getCurrentScope,
@@ -23,7 +28,11 @@ export type CapabilityRuntimeComposable = {
   pending: ComputedRef<Extract<RuntimeStatus, { status: 'pending' }> | null>
   busy: Readonly<ShallowRef<boolean>>
   error: Readonly<ShallowRef<Error | null>>
+  /** Current safe context and action guidance for an external planner. */
+  describe(): Pick<PlanRequest, 'capabilities' | 'context'>
   request(instruction: string, options?: RequestOptions): Promise<RuntimeStatus>
+  /** Submit a plan authored outside this application without calling its planner. */
+  submit(proposal: unknown, expectedContext?: unknown): Promise<RuntimeStatus>
   confirm(): Promise<RuntimeStatus>
   reject(): RuntimeStatus
   /** Aborts the active action; a pending confirmation must be rejected instead. */
@@ -135,6 +144,15 @@ export function useCapabilityRuntime(
     return run((signal) => runtime.confirm(signal))
   }
 
+  async function submit(
+    proposal: unknown,
+    expectedContext?: unknown,
+  ): Promise<RuntimeStatus> {
+    assertRequestable()
+
+    return run((signal) => runtime.submit(proposal, signal, expectedContext))
+  }
+
   function reject(): RuntimeStatus {
     assertUsable()
     assertPending('no pending plan to reject')
@@ -151,12 +169,20 @@ export function useCapabilityRuntime(
     activeController?.abort()
   }
 
+  function describe(): Pick<PlanRequest, 'capabilities' | 'context'> {
+    if (disposed) misuse('capability runtime scope has been disposed')
+
+    return runtime.describe()
+  }
+
   return {
     status: shallowReadonly(status),
     pending,
     busy: shallowReadonly(busy),
     error: shallowReadonly(error),
+    describe,
     request,
+    submit,
     confirm,
     reject,
     cancel,

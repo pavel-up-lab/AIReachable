@@ -1,0 +1,36 @@
+{
+  "name": "@aireachable/webmcp",
+  "version": "0.1.0",
+  "description": "Optional WebMCP adapter for AIReachable plans",
+  "license": "MIT",
+  "author": "Pavel Poroshin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pavel-up-lab/AIReachable.git",
+    "directory": "packages/webmcp"
+  },
+  "homepage": "https://github.com/pavel-up-lab/AIReachable/tree/main/packages/webmcp",
+  "bugs": {
+    "url": "https://github.com/pavel-up-lab/AIReachable/issues"
+  },
+  "keywords": ["webmcp", "ai", "browser", "capabilities"],
+  "type": "module",
+  "files": ["dist", "README.md", "README.ru.md", "LICENSE"],
+  "engines": { "node": ">=22" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aireachable/core": "workspace:^"
+  }
+}

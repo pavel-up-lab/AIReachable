@@ -38,6 +38,139 @@ function setup(steps: unknown, capabilities?: Capability<unknown>[]) {
 }
 
 describe('capability runtime', () => {
+  it('describes safe context and planner guidance without consulting a model', () => {
+    const { runtime, propose, state } = setup([])
+    const description = runtime.describe()
+
+    expect(description).toEqual({
+      context: { screen: 'list' },
+      capabilities: [{ name: 'open', description: 'Open project' }],
+    })
+    const context = description.context as { screen: string }
+    context.screen = 'tampered'
+    state.screen = 'details'
+    expect(runtime.describe().context).toEqual({ screen: 'details' })
+    expect(propose).not.toHaveBeenCalled()
+  })
+
+  it('accepts an external proposal without calling the planner or bypassing confirmation', async () => {
+    const execute = vi.fn()
+    const propose = vi.fn()
+    const runtime = new CapabilityRuntime({
+      planner: { propose },
+      capabilities: [
+        {
+          name: 'save',
+          description: 'Save',
+          schema,
+          effect: 'backend',
+          execute,
+        },
+      ],
+      getContext: () => ({}),
+    })
+
+    expect(
+      await runtime.submit({ steps: [{ capability: 'save', args: { id: 'a' } }] }),
+    ).toMatchObject({ status: 'pending', pending: { index: 0 } })
+    expect(propose).not.toHaveBeenCalled()
+    expect(execute).not.toHaveBeenCalled()
+    expect(runtime.reject().status).toBe('rejected')
+    expect(execute).not.toHaveBeenCalled()
+
+    expect(
+      await runtime.submit({ steps: [{ capability: 'save', args: { id: 'b' } }] }),
+    ).toMatchObject({ status: 'pending' })
+    expect((await runtime.confirm()).status).toBe('completed')
+    expect(execute).toHaveBeenCalledExactlyOnceWith({ id: 'b' })
+  })
+
+  it('rejects invalid external proposals and enforces the same checks', async () => {
+    const execute = vi.fn()
+    const runtime = new CapabilityRuntime({
+      planner: { propose: vi.fn() },
+      capabilities: [
+        {
+          name: 'save',
+          description: 'Save',
+          schema,
+          effect: 'backend',
+          available: () => false,
+          execute,
+        },
+      ],
+      getContext: () => ({}),
+    })
+
+    expect(
+      (await runtime.submit({ steps: [{ capability: 'unknown', args: {} }] })).status,
+    ).toBe('invalid_plan')
+    expect(
+      await runtime.submit({ steps: [{ capability: 'save', args: { id: 1 } }] }),
+    ).toMatchObject({ status: 'failed', failed: { reason: 'invalid_args' } })
+    expect(
+      await runtime.submit({ steps: [{ capability: 'save', args: { id: 'a' } }] }),
+    ).toMatchObject({ status: 'failed', failed: { reason: 'unavailable' } })
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('blocks external submissions while a confirmation is pending', async () => {
+    const { runtime } = setup(
+      [{ capability: 'open', args: { id: 'a' } }],
+      [
+        {
+          name: 'save',
+          description: 'Save',
+          schema,
+          effect: 'backend',
+          execute: vi.fn(),
+        },
+      ],
+    )
+
+    expect(
+      (await runtime.submit({ steps: [{ capability: 'save', args: { id: 'a' } }] }))
+        .status,
+    ).toBe('pending')
+    await expect(runtime.submit({ steps: [] })).rejects.toThrow('runtime busy')
+    runtime.reject()
+  })
+
+  it('refuses a stale externally observed context before running the plan', async () => {
+    const { runtime, execute, state } = setup([
+      { capability: 'open', args: { id: 'a' } },
+    ])
+    const observed = runtime.describe().context
+    state.screen = 'details'
+
+    expect(
+      (
+        await runtime.submit(
+          { steps: [{ capability: 'open', args: { id: 'a' } }] },
+          undefined,
+          observed,
+        )
+      ).status,
+    ).toBe('stale_planning')
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('aborts external submissions before executing actions', async () => {
+    const { runtime, execute } = setup([])
+    const controller = new AbortController()
+    controller.abort()
+
+    expect(
+      (
+        await runtime.submit(
+          { steps: [{ capability: 'open', args: { id: 'a' } }] },
+          controller.signal,
+        )
+      ).status,
+    ).toBe('cancelled')
+    expect(execute).not.toHaveBeenCalled()
+  })
+
   it('carries an optional explanation across confirmation and completion without making it authoritative', async () => {
     const execute = vi.fn()
     const runtime = new CapabilityRuntime({

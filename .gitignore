@@ -1,5 +1,6 @@
 node_modules/
 packages/core/dist/
 packages/vue/dist/
+packages/webmcp/dist/
 examples/desk/dist/
 examples/counter/dist/

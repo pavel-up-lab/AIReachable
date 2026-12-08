@@ -173,6 +173,80 @@ export class CapabilityRuntime {
     }
   }
 
+  /** Run an untrusted, externally authored proposal through the same checks as a model plan. */
+  async submit(
+    proposal: unknown,
+    signal?: AbortSignal,
+    expectedContext?: unknown,
+  ): Promise<RuntimeStatus> {
+    const hasUnresolvedAction = this.busy || this.pending
+    if (hasUnresolvedAction)
+      throw new Error('runtime busy: resolve or reject pending plan first')
+
+    this.busy = true
+
+    try {
+      if (signal?.aborted) return this.result(emptyResult('cancelled'))
+
+      let contextBeforeValidation: string
+
+      try {
+        contextBeforeValidation = snapshot(this.options.getContext())
+      } catch {
+        return this.result(emptyResult('context_error'))
+      }
+
+      if (expectedContext !== undefined) {
+        let expectedContextSnapshot: string
+
+        try {
+          expectedContextSnapshot = snapshot(expectedContext)
+        } catch {
+          return this.result(emptyResult('invalid_plan'))
+        }
+
+        if (expectedContextSnapshot !== contextBeforeValidation) {
+          return this.result(emptyResult('stale_planning'))
+        }
+      }
+
+      let plan: { steps: Step[]; description?: string }
+
+      try {
+        plan = parseProposal(proposal, this.registry)
+      } catch {
+        return this.result(emptyResult('invalid_plan'))
+      }
+
+      if (signal?.aborted) return this.result(emptyResult('cancelled'))
+
+      try {
+        if (snapshot(this.options.getContext()) !== contextBeforeValidation) {
+          return this.result(emptyResult('stale_planning'))
+        }
+      } catch {
+        return this.result(emptyResult('context_error'))
+      }
+
+      if (plan.steps.length === 0)
+        return this.result(emptyResult('no_changes', plan.description))
+
+      return this.result(
+        await this.run(plan.steps, FIRST_STEP_INDEX, [], plan.description, signal),
+      )
+    } finally {
+      this.busy = false
+    }
+  }
+
+  /** Expose only inert planner guidance and context to an explicitly trusted host. */
+  describe(): Pick<PlanRequest, 'capabilities' | 'context'> {
+    return {
+      capabilities: plannerCapabilities(this.guidance),
+      context: safeData(this.options.getContext()),
+    }
+  }
+
   async confirm(signal?: AbortSignal): Promise<RuntimeStatus> {
     const cannotResume = this.busy || !this.pending
     if (cannotResume) throw new Error('no resumable plan')
