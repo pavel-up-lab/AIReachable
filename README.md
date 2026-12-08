@@ -12,7 +12,7 @@ AIReachable runs **application-registered functions proposed by a planner**. The
 | [`@aireachable/vue`](https://www.npmjs.com/package/@aireachable/vue) | Vue 3 adapter |
 | [`@aireachable/provider-openai-compatible`](https://www.npmjs.com/package/@aireachable/provider-openai-compatible) | OpenAI-compatible planner |
 | [`@aireachable/webmcp`](https://www.npmjs.com/package/@aireachable/webmcp) | Connect an external browser agent via WebMCP |
-| [`@aireachable/mcp`](packages/mcp/README.md) | Node.js MCP server adapter (stdio and Streamable HTTP; not yet published) |
+| [`@aireachable/mcp`](https://www.npmjs.com/package/@aireachable/mcp) | Node.js MCP server adapter (stdio and Streamable HTTP) |
 
 ```sh
 npm install @aireachable/core @aireachable/vue @aireachable/provider-openai-compatible

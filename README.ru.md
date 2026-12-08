@@ -12,7 +12,7 @@ AIReachable вызывает **зарегистрированные прилож
 | [`@aireachable/vue`](https://www.npmjs.com/package/@aireachable/vue) | Адаптер для Vue 3 |
 | [`@aireachable/provider-openai-compatible`](https://www.npmjs.com/package/@aireachable/provider-openai-compatible) | Провайдер для OpenAI-совместимых моделей |
 | [`@aireachable/webmcp`](https://www.npmjs.com/package/@aireachable/webmcp) | Подключение внешнего браузерного агента через WebMCP |
-| [`@aireachable/mcp`](packages/mcp/README.ru.md) | Node.js MCP-сервер (stdio и Streamable HTTP; ещё не опубликован) |
+| [`@aireachable/mcp`](https://www.npmjs.com/package/@aireachable/mcp) | Node.js MCP-сервер (stdio и Streamable HTTP) |
 
 ```sh
 npm install @aireachable/core @aireachable/vue @aireachable/provider-openai-compatible
