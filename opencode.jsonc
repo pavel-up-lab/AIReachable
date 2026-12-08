@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "playground": {
+        "type": "local",
+        "command": ["node", "apps/playground/mcp/dist/opencode.js"],
+        "disabled": true,
+        "protocol": "legacy",
+        "environment": {
+          "PLAYGROUND_PAIR_CODE_FILE": "/tmp/opencode/aireachable-playground-pair"
+        }
+      }
+    }
+  }
+}

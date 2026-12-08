@@ -19,3 +19,49 @@ After **Plan & run**, the progress panel reports browser-measured time from the 
 When using the local Vite dev server at `http://127.0.0.1`, an endpoint starting with `http://127.0.0.1` uses a **development-only, loopback-restricted proxy**: no CORS setup is needed on that model server. All other endpoints are called directly by the browser and must allow this page's origin via CORS; an HTTPS page generally cannot access a plain HTTP model endpoint due to mixed-content restrictions. The proxy is unavailable in production builds. There is no production backend, authentication, or support for API keys. Never enter credentials in the URL or submit real/private data: prompts and context leave the browser when you use the assistant. Switching or disconnecting the model clears the current plan; neither is allowed while a request or confirmation is in progress.
 
 The [FSD structure](../../docs/architecture/package-boundaries.md) keeps `app/config/model.ts` (validation of page-entered model settings), `app/providers/integration.ts` (provider/capability composition), `features/project-actions` (host actions), `entities/project` (local data), and `pages/project-desk` (UI) separate. Run `corepack pnpm build`, `corepack pnpm typecheck` and `corepack pnpm test` from the root to check the workspace.
+
+## Separate Node.js MCP server
+
+The [Project desk MCP server](mcp/README.md) exposes the same kinds of project
+actions to an external MCP client using **its own synthetic in-memory state per
+connection**. It does not control this browser page. An optional, separate
+[local browser bridge](mcp/README.md#browser-tab-bridge-separate-local-process)
+controls only a tab you explicitly enable; approval stays in that tab.
+See the MCP README for both runnable connections.
+
+### Control the browser tab from OpenCode V2
+
+The project includes a local stdio proxy configured in
+[`opencode.jsonc`](../../opencode.jsonc), disabled until you explicitly pair a
+tab. From the repository root, build once with `corepack pnpm build`, then run
+the playground and bridge in separate terminals:
+
+```sh
+corepack pnpm playground
+corepack pnpm --filter @aireachable/playground mcp:bridge
+```
+
+Open the exact `http://127.0.0.1:<port>` URL printed by Vite. In the **Browser
+MCP bridge** block above the workspace, click **Enable MCP bridge** and copy
+the one-time code. If Vite uses a port other than 5173, restart the bridge
+with `PLAYGROUND_BRIDGE_ORIGIN` set to that exact URL, for example:
+
+```sh
+PLAYGROUND_BRIDGE_ORIGIN=http://127.0.0.1:5177 corepack pnpm --filter @aireachable/playground mcp:bridge
+```
+
+From the repository root, replace `YOUR_ONE_TIME_CODE` with the code shown in
+the tab (without angle brackets):
+
+```sh
+PLAYGROUND_PAIR_CODE_FILE=/tmp/opencode/aireachable-playground-pair corepack pnpm --filter @aireachable/playground-mcp bridge:pair -- YOUR_ONE_TIME_CODE
+```
+
+Change `"disabled": true` to `false` in `opencode.jsonc`, then connect
+`playground` using `/mcps` in OpenCode. Once connected, ask the agent to call
+`playground_project_navigate` or another project tool. **Approve or reject
+pending operations on the browser page**, not in OpenCode. For another session,
+re-enable the tab and pair using a new code. The proxy consumes the private
+temporary file on startup; do not put the code or session token in configuration.
+See the [bridge instructions](mcp/README.md#control-this-tab-from-opencode-v2)
+for details.

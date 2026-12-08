@@ -1,0 +1,22 @@
+{
+  "name": "@aireachable/example-mcp-node",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "corepack pnpm run build && node --test test/*.test.mjs",
+    "start:stdio": "node dist/stdio.js",
+    "start:http": "node dist/http.js",
+    "connect:http": "node dist/client.js"
+  },
+  "dependencies": {
+    "@aireachable/core": "workspace:*",
+    "@aireachable/mcp": "workspace:*",
+    "@modelcontextprotocol/client": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0"
+  }
+}

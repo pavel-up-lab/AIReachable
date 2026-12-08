@@ -1,0 +1,29 @@
+{
+  "name": "@aireachable/playground-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "corepack pnpm run build && node --test test/*.test.mjs",
+    "start": "node dist/server.js",
+    "connect": "node dist/client.js",
+    "bridge": "node dist/bridge-server.js",
+    "bridge:client": "node dist/bridge-client.js",
+    "bridge:opencode": "node dist/opencode.js",
+    "bridge:pair": "node scripts/pair-opencode.mjs"
+  },
+  "dependencies": {
+    "@aireachable/core": "workspace:*",
+    "@aireachable/mcp": "workspace:*",
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/ws": "^8.18.0"
+  }
+}

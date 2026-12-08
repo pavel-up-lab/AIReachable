@@ -12,6 +12,7 @@ AIReachable runs **application-registered functions proposed by a planner**. The
 | [`@aireachable/vue`](https://www.npmjs.com/package/@aireachable/vue) | Vue 3 adapter |
 | [`@aireachable/provider-openai-compatible`](https://www.npmjs.com/package/@aireachable/provider-openai-compatible) | OpenAI-compatible planner |
 | [`@aireachable/webmcp`](https://www.npmjs.com/package/@aireachable/webmcp) | Connect an external browser agent via WebMCP |
+| [`@aireachable/mcp`](packages/mcp/README.md) | Node.js MCP server adapter (stdio and Streamable HTTP; not yet published) |
 
 ```sh
 npm install @aireachable/core @aireachable/vue @aireachable/provider-openai-compatible
@@ -28,12 +29,13 @@ Install only the packages your application needs; Vue, the provider and WebMCP a
 | Configure an OpenAI-compatible model endpoint | [HTTP provider reference](packages/provider-openai-compatible/README.md) |
 | Integrate with Vue 3 | [Vue adapter reference](packages/vue/README.md) |
 | Connect an external browser agent | [WebMCP adapter reference](packages/webmcp/README.md) |
+| Connect an external Node.js MCP client | [MCP adapter reference](packages/mcp/README.md) · [Runnable example](examples/mcp-node/README.md) |
 | Understand package boundaries | [Architecture](docs/architecture/package-boundaries.md) |
 | Check archives and remaining release gates | [Release checklist](docs/release-checklist.md) |
 | Review versioning and ownership | [Release policy](docs/release-policy.md) · [MIT license](LICENSE) |
 | Follow the project code style | [Code style](docs/codestyle.md) |
 
-`packages/` contains the library; `examples/counter` and `examples/desk` are small consumers; `apps/playground` is a Vue test application. Application code and its backend remain separate from the library.
+`packages/` contains the library; `examples/counter`, `examples/desk` and `examples/mcp-node` are small consumers; `apps/playground` is a Vue test application. Application code and its backend remain separate from the library.
 
 ## Run from the repository
 

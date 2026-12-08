@@ -5,9 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "mcp": "corepack pnpm --filter @aireachable/playground-mcp start",
+    "mcp:client": "corepack pnpm --filter @aireachable/playground-mcp connect",
+    "mcp:bridge": "corepack pnpm --filter @aireachable/playground-mcp bridge",
+    "mcp:bridge:client": "corepack pnpm --filter @aireachable/playground-mcp bridge:client",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run src"
   },
   "dependencies": {
     "@aireachable/core": "workspace:*",
