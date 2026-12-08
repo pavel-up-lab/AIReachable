@@ -6,8 +6,13 @@ import { spawnSync } from 'node:child_process'
 
 const root = new URL('../', import.meta.url)
 const directory = mkdtempSync(join(tmpdir(), 'aireachable-rc-'))
-const names = ['core', 'provider-openai-compatible', 'vue']
-const expectedVersions = { core: '0.2.0', 'provider-openai-compatible': '0.2.0', vue: '0.2.0' }
+const names = ['core', 'provider-openai-compatible', 'vue', 'webmcp']
+const expectedVersions = {
+  core: '0.3.0',
+  'provider-openai-compatible': '0.2.0',
+  vue: '0.3.0',
+  webmcp: '0.3.0',
+}
 const archives = []
 
 for (const name of names) {
@@ -28,15 +33,17 @@ writeFileSync(join(directory, 'consumer.mjs'), `
 import { CapabilityRuntime } from '@aireachable/core'
 import { createOpenAICompatibleProvider } from '@aireachable/provider-openai-compatible'
 import { useCapabilityRuntime } from '@aireachable/vue'
+import { registerPlanTools } from '@aireachable/webmcp'
 const result = await new CapabilityRuntime({
   planner: { propose: async () => ({ steps: [] }) },
   capabilities: [], getContext: () => ({}),
 }).request('noop')
 if (result.status !== 'no_changes' || typeof createOpenAICompatibleProvider !== 'function' ||
-    typeof useCapabilityRuntime !== 'function') throw new Error('Public API smoke check failed')
+    typeof useCapabilityRuntime !== 'function' ||
+    typeof registerPlanTools !== 'function') throw new Error('Public API smoke check failed')
 `)
 writeFileSync(join(directory, 'package.json'), '{"type":"module"}')
-// The consumer's only dependencies are the three generated tarballs and the Vue peer.
+// The consumer's only dependencies are the generated tarballs and the Vue peer.
 const installed = spawnSync('npm', [
   'install', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', directory, ...archives, 'vue@^3.5.0',
 ], { cwd: directory, encoding: 'utf8' })
@@ -50,8 +57,12 @@ for (const name of names) {
   }
 }
 const vueManifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@aireachable', 'vue', 'package.json'), 'utf8'))
-if (vueManifest.dependencies['@aireachable/core'] !== '^0.2.0') {
+if (vueManifest.dependencies['@aireachable/core'] !== '^0.3.0') {
   throw new Error('Vue package must have a resolved core dependency')
+}
+const webmcpManifest = JSON.parse(readFileSync(join(directory, 'node_modules', '@aireachable', 'webmcp', 'package.json'), 'utf8'))
+if (webmcpManifest.dependencies['@aireachable/core'] !== '^0.3.0') {
+  throw new Error('WebMCP package must have a resolved core dependency')
 }
 execFileSync(process.execPath, [join(directory, 'consumer.mjs')], { cwd: directory, stdio: 'inherit' })
 console.log('Packaged consumer smoke check passed')

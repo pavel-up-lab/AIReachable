@@ -4,8 +4,6 @@
 
 Независимое от UI ядро AIReachable. Приложение регистрирует функции и передаёт `Planner`; ядро проверяет JSON-план и вызывает только эти функции. В пакете нет транспорта модели, управления DOM, роутера или backend.
 
-> Версия `0.2.0` опубликована, включая описанные ниже помощники создания действий и разбора статусов. Пошаговый пример есть в `docs/guide.ru.md` репозитория (не входит в архив).
-
 ## Публичные экспорты
 
 Из `@aireachable/core`: `CapabilityRuntime`, необязательные помощники `defineCapability`, `defineArguments`, `createCapabilityBuilder`, `isPending`, `isFailure`, `progress`, `summarizePlan` и типы `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `RuntimeEvent`, `PlanSummary`, `Step`, `CompletedStep`, `FailedStep`. Внутренние подпути **не экспортируются**.

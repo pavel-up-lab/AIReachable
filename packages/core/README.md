@@ -4,8 +4,6 @@
 
 Framework-independent AIReachable runtime. Your application registers functions and supplies a `Planner`; the core validates the proposed JSON plan and calls only those functions. No model transport, DOM handling, router or backend is included.
 
-> Version `0.2.0` is published, including the authoring and status helpers described below. The repository's `docs/guide.md` has a step-by-step walkthrough (not bundled).
-
 ## Public exports
 
 From `@aireachable/core`: `CapabilityRuntime`; optional helpers `defineCapability`, `defineArguments`, `createCapabilityBuilder`, `isPending`, `isFailure`, `progress`, `summarizePlan`; and types `Capability<T>`, `Planner`, `PlanRequest`, `RequestOptions`, `RuntimeOptions`, `RuntimeStatus`, `RuntimeEvent`, `PlanSummary`, `Step`, `CompletedStep`, `FailedStep`. Internal subpaths are **not** public exports.

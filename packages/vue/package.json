@@ -1,6 +1,6 @@
 {
   "name": "@aireachable/vue",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Headless Vue 3 adapter for AIReachable capability runtime",
   "license": "MIT",
   "author": "Pavel Poroshin",

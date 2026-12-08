@@ -1,6 +1,6 @@
 {
   "name": "@aireachable/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Framework-independent runtime for validated AI-proposed application actions",
   "license": "MIT",
   "author": "Pavel Poroshin",
