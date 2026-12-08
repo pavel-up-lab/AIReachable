@@ -24,6 +24,7 @@ import { useAssistant } from '../../../features/assistant'
 import type { RuntimeOptions } from '@aireachable/core'
 import { registerPlanTools } from '@aireachable/webmcp'
 import { externalPlanOptions } from '../../../app/providers/integration'
+import { connectBrowserBridge } from '../../../app/bridge'
 
 const props = defineProps<{ runtimeOptions: RuntimeOptions | null }>()
 const emit = defineEmits<{ modelBusyChange: [busy: boolean] }>()
@@ -40,6 +41,80 @@ const externalAssistant = externalScope.run(() => useAssistant(externalPlanOptio
 const currentAssistant = shallowRef<Assistant>(externalAssistant)
 let externalActive = true
 let externalRegistration: AbortController | null = null
+const bridgeCode = ref('')
+const bridgeError = ref('')
+let closeBridge: (() => void) | null = null
+
+function disconnectBridge(): void {
+  closeBridge?.()
+  closeBridge = null
+  bridgeCode.value = ''
+  bridgeError.value = ''
+}
+
+function connectBridge(): void {
+  if (closeBridge || busy.value || status.value?.status === 'pending') return
+
+  bridgeError.value = ''
+  closeBridge = connectBrowserBridge(
+    async (name, args, signal) => {
+      if (
+        !externalActive ||
+        busy.value ||
+        status.value?.status === 'pending' ||
+        !externalPlanOptions.capabilities.some((capability) => capability.name === name)
+      ) {
+        throw new Error('Bridge unavailable')
+      }
+
+      currentAssistant.value = externalAssistant
+      showStatus.value = true
+      noticeKey.value = ''
+      elapsedMs.value = null
+
+      const cancel = () => externalAssistant.cancel()
+      signal.addEventListener('abort', cancel, { once: true })
+      if (signal.aborted) {
+        signal.removeEventListener('abort', cancel)
+        throw new Error('Bridge call cancelled')
+      }
+
+      let submitted
+      try {
+        submitted = await externalAssistant.submit({
+          steps: [{ capability: name, args }],
+        })
+      } finally {
+        signal.removeEventListener('abort', cancel)
+        if (signal.aborted && externalAssistant.pending.value) {
+          externalAssistant.reject()
+        }
+      }
+
+      if (signal.aborted) {
+        throw new Error('Bridge call cancelled')
+      }
+
+      return {
+        status: submitted.status,
+        completedCount: submitted.completed.length,
+        unattemptedCount: submitted.unattempted.length,
+        ...(submitted.status === 'failed' && submitted.failed.outcomeUnknown
+          ? { outcomeUnknown: true }
+          : {}),
+      }
+    },
+    (code) => {
+      bridgeCode.value = code
+    },
+    () => {
+      closeBridge = null
+      bridgeCode.value = ''
+      bridgeError.value = t('bridgeDisconnected')
+    },
+    externalAssistant.describe().capabilities,
+  )
+}
 
 void registerPlanTools({
   describe: () => externalAssistant.describe(),
@@ -76,6 +151,7 @@ void registerPlanTools({
 })
 
 onUnmounted(() => {
+  disconnectBridge()
   externalActive = false
   externalRegistration?.abort()
   externalAssistant.cancel()
@@ -245,6 +321,70 @@ function reset(): void {
 
 <template>
   <div class="demo-app">
+    <section class="bridge-setup card" aria-labelledby="bridge-title">
+      <div class="model-setup-heading">
+        <div>
+          <h2 id="bridge-title">{{ t('bridgeTitle') }}</h2>
+          <p class="hint">{{ t('bridgeHint') }}</p>
+        </div>
+        <span class="connection-state" :class="{ connected: !!bridgeCode }">
+          {{ t(bridgeCode ? 'bridgeConnected' : 'bridgeNotConnected') }}
+        </span>
+      </div>
+      <ol class="bridge-instructions">
+        <li>
+          {{ t('bridgeStartServer') }}
+          <code>corepack pnpm --filter @aireachable/playground mcp:bridge</code>
+        </li>
+        <li>{{ t('bridgeEnableTab') }}</li>
+      </ol>
+      <div class="actions">
+        <button
+          v-if="!closeBridge"
+          type="button"
+          class="secondary"
+          :disabled="busy || result?.status === 'pending'"
+          @click="connectBridge"
+        >
+          {{ t('bridgeConnect') }}
+        </button>
+        <button v-else type="button" class="secondary" @click="disconnectBridge">
+          {{ t('bridgeDisconnect') }}
+        </button>
+      </div>
+      <p v-if="bridgeCode" class="status">
+        {{ t('bridgeCode') }}: <code>{{ bridgeCode }}</code>
+      </p>
+      <p v-if="bridgeError" class="failure" role="alert">{{ bridgeError }}</p>
+      <div class="bridge-clients">
+        <div>
+          <h3>{{ t('bridgeOpenCodeTitle') }}</h3>
+          <ol class="bridge-instructions">
+            <li>
+              {{ t('bridgeOpenCodePair') }}
+              <code
+                >PLAYGROUND_PAIR_CODE_FILE=/tmp/opencode/aireachable-playground-pair
+                corepack pnpm --filter @aireachable/playground-mcp bridge:pair --
+                {{ bridgeCode || 'YOUR_ONE_TIME_CODE' }}</code
+              >
+              <span v-if="!bridgeCode">{{ t('bridgeOpenCodeReplace') }}</span>
+            </li>
+            <li>
+              {{ t('bridgeOpenCodeEnable') }}
+              <code>opencode.jsonc → "disabled": false</code>
+            </li>
+            <li>{{ t('bridgeOpenCodeConnect') }}</li>
+          </ol>
+        </div>
+        <div>
+          <h3>{{ t('bridgeDemoClientTitle') }}</h3>
+          <p class="hint">{{ t('bridgeStartClient') }}</p>
+          <code>corepack pnpm --filter @aireachable/playground mcp:bridge:client</code>
+          <p class="hint">{{ t('bridgeEnterCode') }}</p>
+        </div>
+      </div>
+      <p class="hint">{{ t('bridgeApprovalHint') }}</p>
+    </section>
     <div class="demo-content">
       <div class="intro">
         <div>

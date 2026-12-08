@@ -13,6 +13,8 @@ Feature-Sliced Design [describes application structure](https://feature-sliced.g
 | `packages/provider-openai-compatible/src/config` | Transport types and endpoint validation | Provider types re-exported by package root |
 | `packages/provider-openai-compatible/src/transport` | Chat request, bounded HTTP response and parsing | `createOpenAICompatibleProvider` re-exported by package root |
 | `packages/vue/src/composable` | Optional Vue composable and lifecycle | Re-exported by `@aireachable/vue` |
+| `packages/mcp/src/tools` | Node.js MCP Tools backed by one Core runtime per connection | `createMcpRuntime` and host-only approval handles |
+| `packages/mcp/src/stdio`, `packages/mcp/src/http` | Local stdio and authenticated, isolated Streamable HTTP | `connectStdio`, `createHttpMcpHandler` |
 
 `Planner` is the injection contract: an application may supply any object implementing `propose(request): Promise<unknown>`. The OpenAI-compatible provider is **one optional implementation**, configured with a `baseUrl`, `model`, optional `timeoutMs` and optional app-owned `fetch`. The core contains no hardcoded model endpoint, model name or framework. Credentials and production proxy are the responsibility of the integrating application. The library neither starts an LLM server nor creates its own backend.
 

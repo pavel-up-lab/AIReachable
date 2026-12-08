@@ -13,6 +13,8 @@ Feature-Sliced Design [предназначена для архитектуры 
 | `packages/provider-openai-compatible/src/config` | Типы транспорта и проверка адреса | Типы экспортируются через корень пакета |
 | `packages/provider-openai-compatible/src/transport` | Chat-запрос, ограничение HTTP-ответа и разбор | `createOpenAICompatibleProvider` экспортируется через корень пакета |
 | `packages/vue/src/composable` | Необязательный Vue-композабл и управление жизненным циклом | Экспортируется через корень `@aireachable/vue` |
+| `packages/mcp/src/tools` | Node.js MCP Tools с отдельным Core runtime на подключение | `createMcpRuntime` и подтверждение только для хоста |
+| `packages/mcp/src/stdio`, `packages/mcp/src/http` | Локальный stdio и авторизованный изолированный Streamable HTTP | `connectStdio`, `createHttpMcpHandler` |
 
 `Planner` — интерфейс внедрения зависимости: приложение вправе передать любой объект с `propose(request): Promise<unknown>`. OpenAI-совместимый провайдер — лишь **одна необязательная реализация**. Приложение задаёт `baseUrl`, `model`, необязательные `timeoutMs` и свой `fetch`. В ядре нет зашитого URL, имени модели или UI-фреймворка. Учётные данные и production-прокси обеспечивает интегрирующее приложение. Библиотека не запускает LLM-сервер и не создаёт собственный backend.
 

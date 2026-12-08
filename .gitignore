@@ -2,5 +2,8 @@ node_modules/
 packages/core/dist/
 packages/vue/dist/
 packages/webmcp/dist/
+packages/mcp/dist/
+apps/playground/mcp/dist/
 examples/desk/dist/
 examples/counter/dist/
+examples/mcp-node/dist/

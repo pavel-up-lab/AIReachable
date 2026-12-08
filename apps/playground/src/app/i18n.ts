@@ -21,6 +21,33 @@ export const messages = {
       'To use the built-in assistant, enter an endpoint and model name above.',
     webmcpHint:
       'Alternatively, an external browser agent can read this workspace and submit its own plan through WebMCP without connecting a model here. Review and approve actions on this page.',
+    bridgeHint:
+      'Control this browser tab from a local MCP client without configuring a model.',
+    bridgeTitle: 'Browser MCP bridge',
+    bridgeConnected: '● tab enabled',
+    bridgeNotConnected: '○ tab not enabled',
+    bridgeStartServer:
+      'From the repository root, start the bridge in a terminal. If Vite uses a port other than 5173, set PLAYGROUND_BRIDGE_ORIGIN to its exact http://127.0.0.1:<port> URL:',
+    bridgeEnableTab:
+      'Click Enable MCP bridge below and copy the one-time pairing code.',
+    bridgeOpenCodeTitle: 'Connect from OpenCode V2',
+    bridgeOpenCodePair:
+      'From the repository root, store the code in a private one-time file:',
+    bridgeOpenCodeReplace:
+      'Replace YOUR_ONE_TIME_CODE with the code displayed above (without angle brackets).',
+    bridgeOpenCodeEnable:
+      'In this worktree, enable the playground MCP server in the root configuration:',
+    bridgeOpenCodeConnect:
+      'In OpenCode, open /mcps and connect playground. Ask the agent to call playground_project_navigate. For another session, enable the tab and pair again using a new code.',
+    bridgeDemoClientTitle: 'Or use the bundled demo client',
+    bridgeStartClient: 'In another terminal, start the bundled MCP client:',
+    bridgeEnterCode: 'Enter the code when prompted.',
+    bridgeApprovalHint:
+      'Review and approve or reject pending actions on this page; the MCP client cannot approve them.',
+    bridgeConnect: 'Enable MCP bridge',
+    bridgeDisconnect: 'Disconnect MCP bridge',
+    bridgeCode: 'One-time pairing code',
+    bridgeDisconnected: 'Bridge disconnected. Start it locally and reconnect.',
     modelUnsaved: 'Model settings changed. Click Update model to apply them.',
     modelSetupWarning:
       'Local Vite dev uses a loopback-only proxy for http://127.0.0.1 (no CORS needed). Other endpoints connect directly and require CORS; HTTPS pages need HTTPS endpoints. Do not enter credentials or real data.',
@@ -147,6 +174,32 @@ export const messages = {
       'Укажите адрес API и имя модели выше, чтобы пользоваться ассистентом.',
     webmcpHint:
       'Или внешний браузерный агент может прочитать состояние и передать собственный план через WebMCP без подключения модели здесь. Проверяйте и подтверждайте действия на этой странице.',
+    bridgeHint:
+      'Управляйте этой вкладкой через локальный MCP-клиент без настройки модели.',
+    bridgeTitle: 'MCP-мост к браузеру',
+    bridgeConnected: '● вкладка подключена',
+    bridgeNotConnected: '○ вкладка не подключена',
+    bridgeStartServer:
+      'Из корня репозитория запустите мост в терминале. Если Vite выбрал порт не 5173, задайте PLAYGROUND_BRIDGE_ORIGIN равным точному адресу http://127.0.0.1:<порт>:',
+    bridgeEnableTab: 'Нажмите «Включить MCP-мост» ниже и скопируйте одноразовый код.',
+    bridgeOpenCodeTitle: 'Подключение из OpenCode V2',
+    bridgeOpenCodePair:
+      'Из корня репозитория сохраните код в приватном одноразовом файле:',
+    bridgeOpenCodeReplace:
+      'Замените YOUR_ONE_TIME_CODE показанным выше кодом (без угловых скобок).',
+    bridgeOpenCodeEnable:
+      'В этом рабочем дереве включите MCP-сервер playground в корневой конфигурации:',
+    bridgeOpenCodeConnect:
+      'В OpenCode откройте /mcps и подключите playground. Попросите агента вызвать playground_project_navigate. Для новой сессии подключите вкладку и введите новый код.',
+    bridgeDemoClientTitle: 'Или встроенный демонстрационный клиент',
+    bridgeStartClient: 'В другом терминале запустите встроенный MCP-клиент:',
+    bridgeEnterCode: 'Введите код по запросу.',
+    bridgeApprovalHint:
+      'Проверяйте и подтверждайте или отклоняйте ожидающие действия на этой странице: MCP-клиент не может их подтвердить.',
+    bridgeConnect: 'Включить MCP-мост',
+    bridgeDisconnect: 'Отключить MCP-мост',
+    bridgeCode: 'Одноразовый код подключения',
+    bridgeDisconnected: 'Мост отключён. Запустите его локально и подключитесь снова.',
     modelUnsaved:
       'Настройки модели изменены. Нажмите «Обновить модель», чтобы применить их.',
     modelSetupWarning:
