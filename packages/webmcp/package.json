@@ -1,6 +1,6 @@
 {
   "name": "@aireachable/webmcp",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Optional WebMCP adapter for AIReachable plans",
   "license": "MIT",
   "author": "Pavel Poroshin",

@@ -11,12 +11,13 @@ AIReachable вызывает **зарегистрированные прилож
 | [`@aireachable/core`](https://www.npmjs.com/package/@aireachable/core) | Независимое от фреймворка ядро |
 | [`@aireachable/vue`](https://www.npmjs.com/package/@aireachable/vue) | Адаптер для Vue 3 |
 | [`@aireachable/provider-openai-compatible`](https://www.npmjs.com/package/@aireachable/provider-openai-compatible) | Провайдер для OpenAI-совместимых моделей |
+| [`@aireachable/webmcp`](https://www.npmjs.com/package/@aireachable/webmcp) | Подключение внешнего браузерного агента через WebMCP |
 
 ```sh
 npm install @aireachable/core @aireachable/vue @aireachable/provider-openai-compatible
 ```
 
-Устанавливайте только нужные приложению пакеты: Vue-адаптер и провайдер необязательны. Все три опубликованы в версии `0.2.0`.
+Устанавливайте только нужные приложению пакеты: Vue-адаптер, провайдер и WebMCP необязательны.
 
 ## Документация
 
@@ -26,6 +27,7 @@ npm install @aireachable/core @aireachable/vue @aireachable/provider-openai-comp
 | Зарегистрировать функции и обработать план, подтверждение и ошибки | [Справочник `@aireachable/core`](packages/core/README.ru.md) |
 | Настроить OpenAI-совместимый endpoint | [Справочник HTTP-провайдера](packages/provider-openai-compatible/README.ru.md) |
 | Подключить Vue 3 | [Справочник Vue-адаптера](packages/vue/README.ru.md) |
+| Подключить внешнего браузерного агента | [Справочник WebMCP-адаптера](packages/webmcp/README.ru.md) |
 | Разобраться в границах пакетов | [Архитектура](docs/architecture/package-boundaries.ru.md) |
 | Проверить архивы и оставшиеся условия релиза | [Чек-лист релиза](docs/release-checklist.ru.md) |
 | Посмотреть версии и авторство | [Политика релизов](docs/release-policy.ru.md) · [MIT-лицензия](LICENSE) |

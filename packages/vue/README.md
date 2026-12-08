@@ -4,8 +4,6 @@
 
 Headless Vue 3.5+ adapter for `@aireachable/core`. It exposes plan outcomes as refs; your registered functions still update your application's state. No components, DOM automation, router or model endpoint are provided.
 
-> Version `0.2.0` is published. This is the self-contained adapter reference; the repository's `docs/guide.md` covers full integration.
-
 ## Use in component setup
 
 ```ts

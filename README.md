@@ -11,12 +11,13 @@ AIReachable runs **application-registered functions proposed by a planner**. The
 | [`@aireachable/core`](https://www.npmjs.com/package/@aireachable/core) | Framework-independent runtime |
 | [`@aireachable/vue`](https://www.npmjs.com/package/@aireachable/vue) | Vue 3 adapter |
 | [`@aireachable/provider-openai-compatible`](https://www.npmjs.com/package/@aireachable/provider-openai-compatible) | OpenAI-compatible planner |
+| [`@aireachable/webmcp`](https://www.npmjs.com/package/@aireachable/webmcp) | Connect an external browser agent via WebMCP |
 
 ```sh
 npm install @aireachable/core @aireachable/vue @aireachable/provider-openai-compatible
 ```
 
-Install only the packages your application needs; Vue and the provider are optional. All three are published at `0.2.0`.
+Install only the packages your application needs; Vue, the provider and WebMCP are optional.
 
 ## Documentation
 
@@ -26,6 +27,7 @@ Install only the packages your application needs; Vue and the provider are optio
 | Register actions and handle plans, confirmation and failures | [`@aireachable/core` reference](packages/core/README.md) |
 | Configure an OpenAI-compatible model endpoint | [HTTP provider reference](packages/provider-openai-compatible/README.md) |
 | Integrate with Vue 3 | [Vue adapter reference](packages/vue/README.md) |
+| Connect an external browser agent | [WebMCP adapter reference](packages/webmcp/README.md) |
 | Understand package boundaries | [Architecture](docs/architecture/package-boundaries.md) |
 | Check archives and remaining release gates | [Release checklist](docs/release-checklist.md) |
 | Review versioning and ownership | [Release policy](docs/release-policy.md) · [MIT license](LICENSE) |
