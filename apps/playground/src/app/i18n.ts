@@ -17,7 +17,10 @@ export const messages = {
     modelNamePlaceholder: 'e.g. my-local-model',
     modelConnected: '● model configured',
     modelDisconnected: '○ model not configured',
-    modelRequired: 'Enter an endpoint and model name above to use the assistant.',
+    modelRequired:
+      'To use the built-in assistant, enter an endpoint and model name above.',
+    webmcpHint:
+      'Alternatively, an external browser agent can read this workspace and submit its own plan through WebMCP without connecting a model here. Review and approve actions on this page.',
     modelUnsaved: 'Model settings changed. Click Update model to apply them.',
     modelSetupWarning:
       'Local Vite dev uses a loopback-only proxy for http://127.0.0.1 (no CORS needed). Other endpoints connect directly and require CORS; HTTPS pages need HTTPS endpoints. Do not enter credentials or real data.',
@@ -67,7 +70,7 @@ export const messages = {
     planRun: 'Plan & run',
     reset: 'Reset sample',
     assistantHint:
-      'The assistant proposes only registered app actions. Records stay in this browser session; prompts are sent to the configured model endpoint. Use synthetic data only.',
+      'Only registered app actions can run. Records stay in this browser session; prompts from this page go to the configured model endpoint. Use synthetic data only.',
     capabilities: 'Registered capabilities',
     automatic: 'automatic',
     confirm: 'confirm',
@@ -75,7 +78,7 @@ export const messages = {
     planDescription: 'Model’s plan',
     elapsedTime:
       'From button click to result: {seconds} s (planning and automatic steps; approvals excluded).',
-    noPlan: 'No plan yet. Try the sample prompt above.',
+    noPlan: 'No plan yet. Use the prompt above or submit one through WebMCP.',
     completedCount: '{count} completed',
     stepOf: 'Step {index} of {total}',
     approveQuestion: 'Approve this local change?',
@@ -86,7 +89,7 @@ export const messages = {
     failedStep: 'Step {index} failed: {reason}',
     unknownOutcome: ' — outcome unknown; inspect the record before retrying.',
     plannerError: 'Planner unavailable or response failed. Check the local endpoint.',
-    invalidPlan: 'The model returned an invalid plan.',
+    invalidPlan: 'The proposed plan is invalid.',
     stalePlanning:
       'Records changed while the model was planning. Review the current state and try again.',
     contextError: 'The application could not provide a valid state snapshot.',
@@ -142,6 +145,8 @@ export const messages = {
     modelDisconnected: '○ модель не настроена',
     modelRequired:
       'Укажите адрес API и имя модели выше, чтобы пользоваться ассистентом.',
+    webmcpHint:
+      'Или внешний браузерный агент может прочитать состояние и передать собственный план через WebMCP без подключения модели здесь. Проверяйте и подтверждайте действия на этой странице.',
     modelUnsaved:
       'Настройки модели изменены. Нажмите «Обновить модель», чтобы применить их.',
     modelSetupWarning:
@@ -192,7 +197,7 @@ export const messages = {
     planRun: 'Составить и выполнить план',
     reset: 'Сбросить пример',
     assistantHint:
-      'Ассистент предлагает только зарегистрированные действия приложения. Записи остаются в этой сессии браузера; запросы уходят в настроенную модель. Используйте только вымышленные данные.',
+      'Выполняются только зарегистрированные действия. Записи остаются в этой сессии браузера; запросы с этой страницы уходят в настроенную модель. Используйте только вымышленные данные.',
     capabilities: 'Зарегистрированные действия',
     automatic: 'автоматически',
     confirm: 'с подтверждением',
@@ -200,7 +205,7 @@ export const messages = {
     planDescription: 'План модели',
     elapsedTime:
       'От нажатия кнопки до результата: {seconds} с (планирование и автоматические шаги; подтверждения не включены).',
-    noPlan: 'Плана пока нет. Попробуйте пример запроса выше.',
+    noPlan: 'Плана пока нет. Используйте запрос выше или передайте план через WebMCP.',
     completedCount: 'Выполнено: {count}',
     stepOf: 'Шаг {index} из {total}',
     approveQuestion: 'Подтвердить локальное изменение?',
@@ -211,7 +216,7 @@ export const messages = {
     failedStep: 'Ошибка на шаге {index}: {reason}',
     unknownOutcome: ' — исход неизвестен; проверьте запись перед повтором.',
     plannerError: 'Планировщик недоступен или вернул ошибку. Проверьте адрес модели.',
-    invalidPlan: 'Модель вернула некорректный план.',
+    invalidPlan: 'Предложенный план некорректен.',
     stalePlanning:
       'Записи изменились, пока модель составляла план. Проверьте состояние и повторите запрос.',
     contextError: 'Приложение не смогло подготовить снимок состояния.',

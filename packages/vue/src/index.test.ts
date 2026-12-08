@@ -30,6 +30,28 @@ function setup(
 const plan = { steps: [{ capability: 'items.select', args: { id: 'b' } }] }
 
 describe('useCapabilityRuntime', () => {
+  it('submits external plans without calling the planner and preserves UI approval', async () => {
+    const propose = vi.fn()
+    const execute = vi.fn()
+    const scope = effectScope()
+    const runtime = scope.run(() => useCapabilityRuntime(setup({ propose }, execute)))!
+
+    expect(runtime.describe()).toMatchObject({
+      context: { id: 'a' },
+      capabilities: [{ name: 'items.select' }],
+    })
+    expect((await runtime.submit(plan)).status).toBe('pending')
+    expect(runtime.pending.value?.pending.step.capability).toBe('items.select')
+    expect(propose).not.toHaveBeenCalled()
+    expect(execute).not.toHaveBeenCalled()
+    await expect(runtime.submit(plan)).rejects.toBeInstanceOf(
+      CapabilityRuntimeUsageError,
+    )
+    expect(runtime.reject().status).toBe('rejected')
+    expect(execute).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
   it('passes an optional description preference to the planner', async () => {
     const propose = vi.fn(async (_request: unknown) => ({ steps: [] }))
     const scope = effectScope()
