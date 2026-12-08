@@ -5,7 +5,8 @@ export type ProjectFilter = ProjectStatus | 'All'
 
 // Shared, session-only presentation state for both controls and registered actions.
 export const table = reactive<{ query: string; filter: ProjectFilter }>({
-  query: '', filter: 'All',
+  query: '',
+  filter: 'All',
 })
 
 export function searchProjects(query: string): void {
@@ -15,7 +16,8 @@ export function searchProjects(query: string): void {
 }
 
 export function filterProjects(filter: ProjectFilter): void {
-  if (!['All', 'Planning', 'In progress', 'Done'].includes(filter)) throw new Error('Invalid filter')
+  if (!['All', 'Planning', 'In progress', 'Done'].includes(filter))
+    throw new Error('Invalid filter')
   table.filter = filter
   state.selectedId = null
 }
@@ -26,9 +28,11 @@ export function showProjects(): void {
 
 export function visibleProjects(): Project[] {
   const query = table.query.toLocaleLowerCase().trim()
-  return state.projects.filter((item) =>
-    (table.filter === 'All' || item.status === table.filter) &&
-    `${item.name} ${item.owner} ${item.summary}`.toLocaleLowerCase().includes(query))
+  return state.projects.filter(
+    (item) =>
+      (table.filter === 'All' || item.status === table.filter) &&
+      `${item.name} ${item.owner} ${item.summary}`.toLocaleLowerCase().includes(query),
+  )
 }
 
 export function resetTable(): void {

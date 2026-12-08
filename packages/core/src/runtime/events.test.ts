@@ -9,6 +9,7 @@ describe('diagnostic events', () => {
       planner: {
         propose: async () => ({
           steps: [{ capability: 'save', args: { secret: 'private' } }],
+          description: 'private explanation',
         }),
       },
       getContext: () => ({ token: 'private' }),

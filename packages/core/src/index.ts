@@ -10,6 +10,7 @@ export { isPending, isFailure, progress, summarizePlan } from './status/index.js
 export type { PlanSummary } from './status/index.js'
 export type {
   PlanRequest,
+  RequestOptions,
   Planner,
   Capability,
   Step,

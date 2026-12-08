@@ -1,5 +1,5 @@
 import { CapabilityRuntime, isPending } from '@aireachable/core'
-import type { RuntimeOptions, RuntimeStatus } from '@aireachable/core'
+import type { RequestOptions, RuntimeOptions, RuntimeStatus } from '@aireachable/core'
 import {
   computed,
   getCurrentScope,
@@ -23,7 +23,7 @@ export type CapabilityRuntimeComposable = {
   pending: ComputedRef<Extract<RuntimeStatus, { status: 'pending' }> | null>
   busy: Readonly<ShallowRef<boolean>>
   error: Readonly<ShallowRef<Error | null>>
-  request(instruction: string): Promise<RuntimeStatus>
+  request(instruction: string, options?: RequestOptions): Promise<RuntimeStatus>
   confirm(): Promise<RuntimeStatus>
   reject(): RuntimeStatus
   /** Aborts the active action; a pending confirmation must be rejected instead. */
@@ -116,10 +116,17 @@ export function useCapabilityRuntime(
     }
   }
 
-  async function request(instruction: string): Promise<RuntimeStatus> {
+  async function request(
+    instruction: string,
+    options?: RequestOptions,
+  ): Promise<RuntimeStatus> {
     assertRequestable()
 
-    return run((signal) => runtime.request(instruction, signal))
+    return run((signal) =>
+      options === undefined
+        ? runtime.request(instruction, signal)
+        : runtime.request(instruction, options, signal),
+    )
   }
 
   async function confirm(): Promise<RuntimeStatus> {

@@ -44,9 +44,7 @@ export function createCounter(planning: Planner = offlinePlanner) {
     available: canAdd,
   })
 
-  const runtime = createCapabilityBuilder(planning)
-    .add(add)
-    .build(getContext)
+  const runtime = createCapabilityBuilder(planning).add(add).build(getContext)
 
   return { state, runtime }
 }

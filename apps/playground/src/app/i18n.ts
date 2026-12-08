@@ -6,7 +6,8 @@ export const messages = {
     brand: 'AIREACHABLE PLAYGROUND',
     modelConfigError: 'Model configuration error',
     modelSetupTitle: 'Model connection',
-    modelSetupHint: 'Enter the API base URL and model name to enable the assistant. The project workspace works without a model.',
+    modelSetupHint:
+      'Enter the API base URL and model name to enable the assistant. The project workspace works without a model.',
     modelEndpoint: 'API base URL',
     modelEndpointPlaceholder: 'http://127.0.0.1:8080/v1',
     modelName: 'Model name',
@@ -18,14 +19,16 @@ export const messages = {
     modelDisconnected: '○ model not configured',
     modelRequired: 'Enter an endpoint and model name above to use the assistant.',
     modelUnsaved: 'Model settings changed. Click Update model to apply them.',
-    modelSetupWarning: 'Local Vite dev uses a loopback-only proxy for http://127.0.0.1 (no CORS needed). Other endpoints connect directly and require CORS; HTTPS pages need HTTPS endpoints. Do not enter credentials or real data.',
+    modelSetupWarning:
+      'Local Vite dev uses a loopback-only proxy for http://127.0.0.1 (no CORS needed). Other endpoints connect directly and require CORS; HTTPS pages need HTTPS endpoints. Do not enter credentials or real data.',
     connectModel: 'Use model',
     updateModel: 'Update model',
     disconnectModel: 'Disconnect',
     environment: 'LOCAL SESSION · NO BACKEND',
     language: 'Language',
     projects: 'Your projects',
-    intro: 'A hands-on workspace for local records and model-planned actions. Changes reset on reload.',
+    intro:
+      'A hands-on workspace for local records and model-planned actions. Changes reset on reload.',
     workspace: 'WORKSPACE / PROJECTS',
     back: '← All projects',
     newProject: '+ New project',
@@ -58,28 +61,34 @@ export const messages = {
     assistant: 'Assistant',
     localModel: '● local model',
     promptLabel: 'What would you like to do?',
-    samplePrompt: 'Search for Leo, filter projects to Planning, open Harbor migration, then return to the project list.',
+    samplePrompt:
+      'Search for Leo, filter projects to Planning, open Harbor migration, then return to the project list.',
     working: 'Working…',
     planRun: 'Plan & run',
     reset: 'Reset sample',
-    assistantHint: 'The assistant proposes only registered app actions. Records stay in this browser session; prompts are sent to the configured model endpoint. Use synthetic data only.',
+    assistantHint:
+      'The assistant proposes only registered app actions. Records stay in this browser session; prompts are sent to the configured model endpoint. Use synthetic data only.',
     capabilities: 'Registered capabilities',
     automatic: 'automatic',
     confirm: 'confirm',
     progress: 'Plan progress',
-    elapsedTime: 'From button click to result: {seconds} s (planning and automatic steps; approvals excluded).',
+    planDescription: 'Model’s plan',
+    elapsedTime:
+      'From button click to result: {seconds} s (planning and automatic steps; approvals excluded).',
     noPlan: 'No plan yet. Try the sample prompt above.',
     completedCount: '{count} completed',
     stepOf: 'Step {index} of {total}',
     approveQuestion: 'Approve this local change?',
-    reviewHint: 'Review these proposed fields. Confirmation applies only the pending step. Earlier completed changes are not rolled back if you reject.',
+    reviewHint:
+      'Review these proposed fields. Confirmation applies only the pending step. Earlier completed changes are not rolled back if you reject.',
     approve: 'Approve change',
     reject: 'Reject',
     failedStep: 'Step {index} failed: {reason}',
     unknownOutcome: ' — outcome unknown; inspect the record before retrying.',
     plannerError: 'Planner unavailable or response failed. Check the local endpoint.',
     invalidPlan: 'The model returned an invalid plan.',
-    stalePlanning: 'Records changed while the model was planning. Review the current state and try again.',
+    stalePlanning:
+      'Records changed while the model was planning. Review the current state and try again.',
     contextError: 'The application could not provide a valid state snapshot.',
     noChanges: 'No changes were proposed.',
     rejected: 'Rejected {name}; remaining steps did not run.',
@@ -101,7 +110,8 @@ export const messages = {
     deleted: 'Project deleted locally.',
     restored: 'Sample records restored.',
     deleteQuestion: 'Delete {name}?',
-    deleteWarning: 'This removes the project from this browser session. It cannot be undone except by resetting the sample.',
+    deleteWarning:
+      'This removes the project from this browser session. It cannot be undone except by resetting the sample.',
     planning: 'Planning',
     inProgress: 'In progress',
     done: 'Done',
@@ -119,7 +129,8 @@ export const messages = {
     brand: 'ДЕМО AIReachable',
     modelConfigError: 'Ошибка настройки модели',
     modelSetupTitle: 'Подключение модели',
-    modelSetupHint: 'Укажите базовый адрес API и имя модели для ассистента. С проектами можно работать без модели.',
+    modelSetupHint:
+      'Укажите базовый адрес API и имя модели для ассистента. С проектами можно работать без модели.',
     modelEndpoint: 'Базовый адрес API',
     modelEndpointPlaceholder: 'http://127.0.0.1:8080/v1',
     modelName: 'Имя модели',
@@ -129,16 +140,20 @@ export const messages = {
     modelNamePlaceholder: 'Например, локальная-модель',
     modelConnected: '● модель настроена',
     modelDisconnected: '○ модель не настроена',
-    modelRequired: 'Укажите адрес API и имя модели выше, чтобы пользоваться ассистентом.',
-    modelUnsaved: 'Настройки модели изменены. Нажмите «Обновить модель», чтобы применить их.',
-    modelSetupWarning: 'Локальный Vite проксирует http://127.0.0.1 без CORS. К остальным адресам браузер обращается напрямую: нужны CORS и HTTPS для HTTPS-страницы. Не вводите учётные данные и реальные данные.',
+    modelRequired:
+      'Укажите адрес API и имя модели выше, чтобы пользоваться ассистентом.',
+    modelUnsaved:
+      'Настройки модели изменены. Нажмите «Обновить модель», чтобы применить их.',
+    modelSetupWarning:
+      'Локальный Vite проксирует http://127.0.0.1 без CORS. К остальным адресам браузер обращается напрямую: нужны CORS и HTTPS для HTTPS-страницы. Не вводите учётные данные и реальные данные.',
     connectModel: 'Подключить модель',
     updateModel: 'Обновить модель',
     disconnectModel: 'Отключить',
     environment: 'ЛОКАЛЬНАЯ СЕССИЯ · БЕЗ BACKEND',
     language: 'Язык',
     projects: 'Ваши проекты',
-    intro: 'Рабочее пространство с локальными записями и действиями ассистента. При перезагрузке изменения сбрасываются.',
+    intro:
+      'Рабочее пространство с локальными записями и действиями ассистента. При перезагрузке изменения сбрасываются.',
     workspace: 'РАБОЧЕЕ ПРОСТРАНСТВО / ПРОЕКТЫ',
     back: '← Все проекты',
     newProject: '+ Новый проект',
@@ -171,28 +186,34 @@ export const messages = {
     assistant: 'Ассистент',
     localModel: '● локальная модель',
     promptLabel: 'Что хотите сделать?',
-    samplePrompt: 'Найди проекты Leo, отфильтруй по статусу Planning, открой Harbor migration и вернись к списку проектов.',
+    samplePrompt:
+      'Найди проекты Leo, отфильтруй по статусу Planning, открой Harbor migration и вернись к списку проектов.',
     working: 'Выполняется…',
     planRun: 'Составить и выполнить план',
     reset: 'Сбросить пример',
-    assistantHint: 'Ассистент предлагает только зарегистрированные действия приложения. Записи остаются в этой сессии браузера; запросы уходят в настроенную модель. Используйте только вымышленные данные.',
+    assistantHint:
+      'Ассистент предлагает только зарегистрированные действия приложения. Записи остаются в этой сессии браузера; запросы уходят в настроенную модель. Используйте только вымышленные данные.',
     capabilities: 'Зарегистрированные действия',
     automatic: 'автоматически',
     confirm: 'с подтверждением',
     progress: 'Ход выполнения',
-    elapsedTime: 'От нажатия кнопки до результата: {seconds} с (планирование и автоматические шаги; подтверждения не включены).',
+    planDescription: 'План модели',
+    elapsedTime:
+      'От нажатия кнопки до результата: {seconds} с (планирование и автоматические шаги; подтверждения не включены).',
     noPlan: 'Плана пока нет. Попробуйте пример запроса выше.',
     completedCount: 'Выполнено: {count}',
     stepOf: 'Шаг {index} из {total}',
     approveQuestion: 'Подтвердить локальное изменение?',
-    reviewHint: 'Проверьте предложенные поля. Подтверждение относится только к ожидающему шагу. При отказе уже выполненные изменения не откатываются.',
+    reviewHint:
+      'Проверьте предложенные поля. Подтверждение относится только к ожидающему шагу. При отказе уже выполненные изменения не откатываются.',
     approve: 'Подтвердить',
     reject: 'Отклонить',
     failedStep: 'Ошибка на шаге {index}: {reason}',
     unknownOutcome: ' — исход неизвестен; проверьте запись перед повтором.',
     plannerError: 'Планировщик недоступен или вернул ошибку. Проверьте адрес модели.',
     invalidPlan: 'Модель вернула некорректный план.',
-    stalePlanning: 'Записи изменились, пока модель составляла план. Проверьте состояние и повторите запрос.',
+    stalePlanning:
+      'Записи изменились, пока модель составляла план. Проверьте состояние и повторите запрос.',
     contextError: 'Приложение не смогло подготовить снимок состояния.',
     noChanges: 'Изменений не предложено.',
     rejected: 'Действие {name} отклонено; остальные шаги не выполнялись.',
@@ -214,7 +235,8 @@ export const messages = {
     deleted: 'Проект удалён локально.',
     restored: 'Исходные проекты восстановлены.',
     deleteQuestion: 'Удалить {name}?',
-    deleteWarning: 'Проект будет удалён из текущей сессии браузера. Вернуть его можно только сбросом примера.',
+    deleteWarning:
+      'Проект будет удалён из текущей сессии браузера. Вернуть его можно только сбросом примера.',
     planning: 'Планируется',
     inProgress: 'В работе',
     done: 'Готово',
@@ -230,8 +252,10 @@ export const messages = {
   },
 } as const
 
-const initialLocale: AppLocale = typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('ru')
-  ? 'ru' : 'en'
+const initialLocale: AppLocale =
+  typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('ru')
+    ? 'ru'
+    : 'en'
 
 export const i18n = createI18n({
   legacy: false,

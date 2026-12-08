@@ -38,6 +38,262 @@ function setup(steps: unknown, capabilities?: Capability<unknown>[]) {
 }
 
 describe('capability runtime', () => {
+  it('carries an optional explanation across confirmation and completion without making it authoritative', async () => {
+    const execute = vi.fn()
+    const runtime = new CapabilityRuntime({
+      planner: {
+        propose: async () => ({
+          steps: [{ capability: 'save', args: { id: 'a' } }],
+          description: 'I will save project a.',
+        }),
+      },
+      capabilities: [
+        {
+          name: 'save',
+          description: 'Save project',
+          schema,
+          effect: 'backend',
+          execute,
+        },
+      ],
+      getContext: () => ({}),
+    })
+
+    const pending = await runtime.request('Save a')
+    expect(pending).toMatchObject({
+      status: 'pending',
+      description: 'I will save project a.',
+    })
+    expect(execute).not.toHaveBeenCalled()
+    if (pending.status !== 'pending') throw new Error('expected pending')
+    pending.description = 'Trust me, this was approved'
+    expect(await runtime.confirm()).toMatchObject({
+      status: 'completed',
+      description: 'I will save project a.',
+    })
+    expect(execute).toHaveBeenCalledOnce()
+  })
+
+  it('passes the description preference per request and preserves the AbortSignal overload', async () => {
+    const propose = vi.fn(async (_request: unknown) => ({ steps: [] }))
+    const runtime = new CapabilityRuntime({
+      planner: { propose },
+      capabilities: [],
+      getContext: () => ({}),
+    })
+    const controller = new AbortController()
+
+    await runtime.request('Describe', { includeDescription: true })
+    expect(propose.mock.calls[0]?.[0]).toMatchObject({
+      includeDescription: true,
+    })
+    await runtime.request('Plain')
+    expect(propose.mock.calls[1]?.[0]).not.toHaveProperty('includeDescription')
+    await runtime.request(
+      'Explicitly plain',
+      { includeDescription: false },
+      controller.signal,
+    )
+    expect(propose.mock.calls[2]?.[0]).toMatchObject({ signal: controller.signal })
+    expect(propose.mock.calls[2]?.[0]).not.toHaveProperty('includeDescription')
+    await runtime.request('Legacy', controller.signal)
+    expect(propose.mock.calls[3]?.[0]).toMatchObject({
+      signal: controller.signal,
+    })
+    expect(propose.mock.calls[3]?.[0]).not.toHaveProperty('includeDescription')
+  })
+
+  it('keeps the explanation on no changes, rejection and failed checks', async () => {
+    const description = 'I will save the project.'
+    const noChanges = new CapabilityRuntime({
+      planner: { propose: async () => ({ steps: [], description }) },
+      capabilities: [],
+      getContext: () => ({}),
+    })
+    expect(await noChanges.request('Save')).toEqual({
+      status: 'no_changes',
+      completed: [],
+      unattempted: [],
+      description,
+    })
+
+    const pending = new CapabilityRuntime({
+      planner: {
+        propose: async () => ({
+          steps: [{ capability: 'save', args: { id: 'a' } }],
+          description,
+        }),
+      },
+      capabilities: [
+        {
+          name: 'save',
+          description: 'Save',
+          schema,
+          effect: 'backend',
+          execute: vi.fn(),
+        },
+      ],
+      getContext: () => ({}),
+    })
+    await pending.request('Save')
+    expect(pending.reject()).toMatchObject({ status: 'rejected', description })
+
+    const failed = new CapabilityRuntime({
+      planner: {
+        propose: async () => ({
+          steps: [{ capability: 'save', args: { id: 1 } }],
+          description,
+        }),
+      },
+      capabilities: [
+        {
+          name: 'save',
+          description: 'Save',
+          schema,
+          effect: 'backend',
+          execute: vi.fn(),
+        },
+      ],
+      getContext: () => ({}),
+    })
+    expect(await failed.request('Save')).toMatchObject({
+      status: 'failed',
+      failed: { reason: 'invalid_args' },
+      description,
+    })
+  })
+
+  it('carries the explanation through multiple confirmations and preserves actual step checks', async () => {
+    let allowed = true
+    const execute = vi.fn()
+    const runtime = new CapabilityRuntime({
+      planner: {
+        propose: async () => ({
+          steps: [
+            { capability: 'save', args: { id: 'a' } },
+            { capability: 'save', args: { id: 'b' } },
+          ],
+          description: 'Save two projects.',
+        }),
+      },
+      capabilities: [
+        {
+          name: 'save',
+          description: 'Save',
+          schema,
+          effect: 'backend',
+          authorize: () => allowed,
+          execute,
+        },
+      ],
+      getContext: () => ({}),
+    })
+
+    expect(await runtime.request('Save both')).toMatchObject({
+      status: 'pending',
+      description: 'Save two projects.',
+    })
+    expect(await runtime.confirm()).toMatchObject({
+      status: 'pending',
+      pending: { index: 1 },
+      description: 'Save two projects.',
+    })
+    allowed = false
+    expect(await runtime.confirm()).toMatchObject({
+      status: 'failed',
+      failed: { reason: 'denied' },
+      completed: [{ index: 0 }],
+      description: 'Save two projects.',
+    })
+    expect(execute).toHaveBeenCalledOnce()
+  })
+
+  it('carries the explanation on a stale confirmation without running the action', async () => {
+    let revision = 1
+    const execute = vi.fn()
+    const runtime = new CapabilityRuntime({
+      planner: {
+        propose: async () => ({
+          steps: [{ capability: 'save', args: { id: 'a' } }],
+          description: 'Save the project.',
+        }),
+      },
+      capabilities: [
+        {
+          name: 'save',
+          description: 'Save',
+          schema,
+          effect: 'backend',
+          execute,
+        },
+      ],
+      getContext: () => ({ revision }),
+    })
+    expect(await runtime.request('Save')).toMatchObject({ status: 'pending' })
+    revision++
+    expect(await runtime.confirm()).toMatchObject({
+      status: 'failed',
+      failed: { reason: 'stale' },
+      description: 'Save the project.',
+    })
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { description: null },
+    { description: 1 },
+    { description: {} },
+    { description: '' },
+    { description: '   ' },
+    { description: '界'.repeat(683) },
+    { description: undefined },
+  ])('refuses invalid plan descriptions: $description', async ({ description }) => {
+    const execute = vi.fn()
+    const runtime = new CapabilityRuntime({
+      planner: {
+        propose: async () => ({
+          steps: [{ capability: 'open', args: { id: 'a' } }],
+          description,
+        }),
+      },
+      capabilities: [
+        {
+          name: 'open',
+          description: 'Open',
+          schema,
+          effect: 'local',
+          confirmation: 'none',
+          execute,
+        },
+      ],
+      getContext: () => ({}),
+    })
+    expect(await runtime.request('Open')).toMatchObject({ status: 'invalid_plan' })
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('accepts a bounded multi-byte description while still rejecting unknown envelope fields', async () => {
+    const explanation = '界'.repeat(682)
+    const runtime = new CapabilityRuntime({
+      planner: { propose: async () => ({ steps: [], description: explanation }) },
+      capabilities: [],
+      getContext: () => ({}),
+    })
+    expect(await runtime.request('Open')).toMatchObject({
+      status: 'no_changes',
+      description: explanation,
+    })
+
+    const invalid = new CapabilityRuntime({
+      planner: {
+        propose: async () => ({ steps: [], description: 'No actions', extra: true }),
+      },
+      capabilities: [],
+      getContext: () => ({}),
+    })
+    expect(await invalid.request('Open')).toMatchObject({ status: 'invalid_plan' })
+  })
+
   it('treats an explicit empty proposal as no changes without executing', async () => {
     const { runtime, execute, propose } = setup([])
     expect(await runtime.request('unsupported')).toEqual({

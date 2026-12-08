@@ -6,9 +6,14 @@ export function isLocalModelEndpoint(baseUrl: string): boolean {
     if (!/^http:\/\/127\.0\.0\.1(?::\d+)?(?:\/|$)/.test(baseUrl)) return false
     if (/[?#\\\s\u0000-\u001f\u007f]/.test(baseUrl)) return false
     const url = new URL(baseUrl)
-    return url.protocol === 'http:' &&
+    return (
+      url.protocol === 'http:' &&
       url.hostname === '127.0.0.1' &&
-      !url.username && !url.password && !url.search && !url.hash
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash
+    )
   } catch {
     return false
   }

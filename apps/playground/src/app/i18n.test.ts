@@ -8,7 +8,8 @@ describe('playground translations', () => {
       return Object.entries(value).flatMap(([key, child]) =>
         child && typeof child === 'object'
           ? keys(child as Record<string, unknown>, `${prefix}${key}.`)
-          : [`${prefix}${key}`])
+          : [`${prefix}${key}`],
+      )
     }
     expect(keys(messages.ru).sort()).toEqual(keys(messages.en).sort())
   })
@@ -18,7 +19,11 @@ describe('playground translations', () => {
     expect(instance.global.t('planning')).toBe('Planning')
     instance.global.locale.value = 'ru'
     expect(instance.global.t('planning')).toBe('Планируется')
-    expect(instance.global.t('failedStep', { index: 2, reason: instance.global.t('reason.denied') }))
-      .toBe('Ошибка на шаге 2: нет разрешения')
+    expect(
+      instance.global.t('failedStep', {
+        index: 2,
+        reason: instance.global.t('reason.denied'),
+      }),
+    ).toBe('Ошибка на шаге 2: нет разрешения')
   })
 })

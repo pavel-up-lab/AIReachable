@@ -8,7 +8,7 @@ Framework-independent AIReachable runtime. Your application registers functions 
 
 ## Public exports
 
-From `@aireachable/core`: `CapabilityRuntime`; optional helpers `defineCapability`, `defineArguments`, `createCapabilityBuilder`, `isPending`, `isFailure`, `progress`, `summarizePlan`; and types `Capability<T>`, `Planner`, `PlanRequest`, `RuntimeOptions`, `RuntimeStatus`, `RuntimeEvent`, `PlanSummary`, `Step`, `CompletedStep`, `FailedStep`. Internal subpaths are **not** public exports.
+From `@aireachable/core`: `CapabilityRuntime`; optional helpers `defineCapability`, `defineArguments`, `createCapabilityBuilder`, `isPending`, `isFailure`, `progress`, `summarizePlan`; and types `Capability<T>`, `Planner`, `PlanRequest`, `RequestOptions`, `RuntimeOptions`, `RuntimeStatus`, `RuntimeEvent`, `PlanSummary`, `Step`, `CompletedStep`, `FailedStep`. Internal subpaths are **not** public exports.
 
 ```ts
 import { CapabilityRuntime } from '@aireachable/core'
@@ -137,10 +137,10 @@ The planner above is deterministic; supply any object satisfying `Planner` for a
 | API | Behavior |
 | --- | --- |
 | `new CapabilityRuntime({ planner, capabilities, getContext })` | Validates capability names, uniqueness, effects and public guidance. A runtime can hold one pending plan. |
-| `request(instruction, signal?)` | Takes a context snapshot, awaits the planner, rejects a stale context, then runs steps until completion, confirmation or failure. Returns `Promise<RuntimeStatus>`. A concurrent request or unresolved pending plan **throws**. |
+| `request(instruction, signal?)` or `request(instruction, { includeDescription: true }, signal?)` | Takes a context snapshot, awaits the planner, rejects a stale context, then runs steps until completion, confirmation or failure. The optional flag asks the planner for a description of this plan; omitted or `false` does not request one. Returns `Promise<RuntimeStatus>`. A concurrent request or unresolved pending plan **throws**. |
 | `confirm(signal?)` | Resumes the pending step. Rechecks context, arguments, `available` and `authorize`; may return another `pending`. Without a pending plan (or while busy) **throws**. |
 | `reject()` | Ends the pending plan with `rejected` and reports completed/remaining steps. Without a pending plan (or while busy) **throws**. |
-| `Planner.propose({ instruction, capabilities, context, signal? })` | Returns `Promise<unknown>`: untrusted `{ steps: [{ capability: 'name', args: { /* ... */ } }] }` or `{ steps: [] }`. The planner receives only public name/description/optional parameters plus context, not executable callbacks. |
+| `Planner.propose({ instruction, capabilities, context, includeDescription?, signal? })` | Returns `Promise<unknown>`: untrusted `{ steps: [{ capability: 'name', args: { /* ... */ } }], description?: '...' }` or `{ steps: [] }`. The per-request `includeDescription` flag asks for an explanation; the planner receives only public name/description/optional parameters plus context, not executable callbacks. |
 
 `Capability<T>` fields:
 
@@ -158,6 +158,10 @@ The planner above is deterministic; supply any object satisfying `Planner` for a
 
 `getContext()` is called again while planning, between steps and after confirmation. It must return plain JSON-safe data; no functions, dates, classes, accessors, cycles, reactive proxies or sensitive data. It is not a permission source. Context equality uses serialized snapshots: a state change restored to the same snapshot is not detectable. Model proposals are validated **step by step**, not re-planned after each execution.
 
+An optional top-level `description` explains the plan in plain text (nonempty, at most 2048 UTF-8 bytes). The core rejects other extra fields and invalid descriptions. Valid descriptions appear on `pending`, `completed`, `failed`, `rejected` and `no_changes` results; without one, these results retain their previous shape. Descriptions are untrusted model text for display only: show the actual pending step and its arguments before approval, and never treat the text as authorization or proof of execution. Diagnostic events and `summarizePlan()` do not include it.
+
+To request an explanation with the OpenAI-compatible provider, call `runtime.request('Save the project', { includeDescription: true })`. This preference is passed to the planner for that request only; it is not included in the model's user-data JSON. The core accepts a valid description even from a planner that returns one without being asked. Asking does not guarantee that the model will supply one.
+
 ## Results
 
 Always switch on `result.status`:
@@ -174,4 +178,4 @@ Always switch on `result.status`:
 
 `failed.reason` is `invalid_args`, `unavailable`, `denied`, `stale`, `cancelled`, `execution_error` or `check_error`. Errors in checks become `check_error` without exposing their message. Only `execution_error` sets `outcomeUnknown: true`: an external operation may have succeeded before throwing. There is **no rollback**, atomic transaction or guaranteed retry/idempotency. An `AbortSignal` is cooperative and cannot interrupt a running `execute`.
 
-Current bounds: at most 64 capabilities, 32 KiB of combined public guidance, 16 steps per proposal, 4 KiB instruction, 64 KiB JSON-safe data and nesting depth 32. These are built-in limits, not configuration knobs. Model quality and backend security are outside the core's guarantees.
+Current bounds: at most 64 capabilities, 32 KiB of combined public guidance, 16 steps per proposal, 4 KiB instruction, 2048 bytes for an optional plan description, 64 KiB JSON-safe data and nesting depth 32. These are built-in limits, not configuration knobs. Model quality and backend security are outside the core's guarantees.

@@ -6,8 +6,8 @@
     "build": "corepack pnpm -r run build",
     "typecheck": "corepack pnpm -r run typecheck",
     "test": "corepack pnpm -r run test",
-    "format": "prettier --write \"packages/**/*.{ts,tsx,js,mjs,cjs}\"",
-    "format:check": "prettier --check \"packages/**/*.{ts,tsx,js,mjs,cjs}\"",
+    "format": "prettier --write \"{packages,apps,examples}/**/*.{ts,tsx,js,mjs,cjs,vue}\"",
+    "format:check": "prettier --check \"{packages,apps,examples}/**/*.{ts,tsx,js,mjs,cjs,vue}\"",
     "check:packages": "corepack pnpm build && node scripts/check-packages.mjs",
     "playground": "corepack pnpm --filter @aireachable/core build && corepack pnpm --filter @aireachable/provider-openai-compatible build && corepack pnpm --filter @aireachable/playground dev",
     "counter:model": "corepack pnpm --filter @aireachable/core build && corepack pnpm --filter @aireachable/provider-openai-compatible build && corepack pnpm --filter @aireachable/example-counter start:model"
