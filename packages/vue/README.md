@@ -51,7 +51,7 @@ In real components call `useCapabilityRuntime()` inside `setup`, then invoke `re
 | `pending` | Readonly computed ref containing the pending confirmation status or `null`. Render its `pending.step` and `effect`, then confirm or reject on a user action; never auto-confirm. |
 | `busy` | Readonly shallow boolean ref for an active `request` or `confirm`. |
 | `error` | Readonly shallow ref holding a **thrown** `Error` or `null`. Core outcomes such as `failed` are in `status`, not `error`. |
-| `request(instruction)` | `Promise<RuntimeStatus>`; cannot start while another call is active or a plan waits for confirmation. |
+| `request(instruction, options?)` | `Promise<RuntimeStatus>`; pass `{ includeDescription: true }` to ask the planner for a description of this request. Cannot start while another call is active or a plan waits for confirmation. |
 | `confirm()` | `Promise<RuntimeStatus>`; resumes a `pending` plan and may yield another `pending`. |
 | `reject()` | `RuntimeStatus`; declines the pending step. |
 | `cancel()` | Aborts the active request/confirmation; does **not** decline a pending plan (use `reject()`). |

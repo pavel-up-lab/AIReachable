@@ -2,8 +2,12 @@ export type PlanRequest = {
   instruction: string
   capabilities: { name: string; description: string; parameters?: unknown }[]
   context: unknown
+  /** Ask the planner for an optional human-readable explanation. */
+  includeDescription?: boolean
   signal?: AbortSignal
 }
+
+export type RequestOptions = { includeDescription?: boolean }
 
 /** The application chooses which planning implementation/model to supply. */
 export type Planner = { propose(request: PlanRequest): Promise<unknown> }
@@ -35,10 +39,12 @@ export type FailedStep = {
     | 'check_error'
   outcomeUnknown: boolean
 }
-type Progress = { completed: CompletedStep[]; unattempted: Step[] }
+/** Optional model-authored explanation; informative only, never approval or authority. */
+type PlanDescription = { description?: string }
+type Progress = { completed: CompletedStep[]; unattempted: Step[] } & PlanDescription
 export type RuntimeStatus =
   | ({ status: 'completed' } & Progress)
-  | { status: 'no_changes'; completed: []; unattempted: [] }
+  | ({ status: 'no_changes'; completed: []; unattempted: [] } & PlanDescription)
   | ({
       status: 'pending'
       pending: CompletedStep

@@ -16,6 +16,7 @@ export interface PlanRequest {
     parameters?: unknown
   }>
   context: unknown
+  includeDescription?: boolean
   signal?: AbortSignal
 }
 

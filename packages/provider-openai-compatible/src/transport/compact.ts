@@ -7,6 +7,9 @@ const FIRST_CAPABILITY_INDEX = 0
 const COMPACT_STEP_LENGTH = 2
 const COMPACT_STEP_OWN_KEY_COUNT = 3 // Two entries plus the array's own "length".
 const PLAN_FIELD_COUNT = 1
+const PLAN_WITH_DESCRIPTION_FIELD_COUNT = 2
+const MAX_DESCRIPTION_BYTES = 2048
+const encoder = new TextEncoder()
 
 const hasOwn = (value: object, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(value, key)
@@ -43,10 +46,22 @@ export function expandCompactPlan(
     typeof compactPlan !== 'object' ||
     Array.isArray(compactPlan) ||
     Object.getPrototypeOf(compactPlan) !== Object.prototype ||
-    Reflect.ownKeys(compactPlan).length !== PLAN_FIELD_COUNT ||
-    !hasOwn(compactPlan, 'steps')
+    !hasOwn(compactPlan, 'steps') ||
+    (hasOwn(compactPlan, 'description')
+      ? Reflect.ownKeys(compactPlan).length !== PLAN_WITH_DESCRIPTION_FIELD_COUNT
+      : Reflect.ownKeys(compactPlan).length !== PLAN_FIELD_COUNT)
 
   if (isInvalidPlanShape) throw invalidCompactPlan()
+
+  const hasDescription = hasOwn(compactPlan as object, 'description')
+  const description = (compactPlan as { description?: unknown }).description
+  const hasInvalidDescription =
+    hasDescription &&
+    (typeof description !== 'string' ||
+      !description.trim() ||
+      encoder.encode(description).length > MAX_DESCRIPTION_BYTES)
+
+  if (hasInvalidDescription) throw invalidCompactPlan()
 
   const compactSteps = (compactPlan as { steps: unknown }).steps
   const hasInvalidStepList =
@@ -72,10 +87,14 @@ export function expandCompactPlan(
     return { capability: capabilities[capabilityIndex].name, args }
   })
 
+  const expandedPlan = {
+    steps: expandedSteps,
+    ...(hasDescription ? { description } : {}),
+  }
   let encodedPlan: string
 
   try {
-    encodedPlan = JSON.stringify({ steps: expandedSteps })
+    encodedPlan = JSON.stringify(expandedPlan)
   } catch {
     throw invalidCompactPlan()
   }
@@ -84,5 +103,5 @@ export function expandCompactPlan(
 
   if (exceedsExpandedPlanLimit) throw invalidCompactPlan()
 
-  return { steps: expandedSteps }
+  return expandedPlan
 }

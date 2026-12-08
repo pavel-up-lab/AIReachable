@@ -3,10 +3,14 @@ import { test } from 'node:test'
 import { summarizePlan } from '@aireachable/core'
 import { createDesk } from '../dist/index.js'
 
-const planner = { propose: async () => ({ steps: [
-  { capability: 'note.open', args: { id: 'n1' } },
-  { capability: 'note.archive', args: { id: 'n1' } },
-] }) }
+const planner = {
+  propose: async () => ({
+    steps: [
+      { capability: 'note.open', args: { id: 'n1' } },
+      { capability: 'note.archive', args: { id: 'n1' } },
+    ],
+  }),
+}
 
 test('a framework-free host can navigate, pause, and archive only after confirmation', async () => {
   const { desk, runtime } = createDesk(planner)
@@ -17,7 +21,10 @@ test('a framework-free host can navigate, pause, and archive only after confirma
   assert.deepEqual(desk.archivedIds, [])
   const completed = await runtime.confirm()
   assert.equal(completed.status, 'completed')
-  assert.deepEqual(completed.completed.map(({ step }) => step.capability), ['note.open', 'note.archive'])
+  assert.deepEqual(
+    completed.completed.map(({ step }) => step.capability),
+    ['note.open', 'note.archive'],
+  )
   assert.equal(desk.notes[0].archived, true)
   assert.deepEqual(desk.archivedIds, ['n1'])
 })
@@ -44,8 +51,13 @@ test('permission revoked without changing planner context prevents the archive',
   assert.deepEqual(summarizePlan(result), {
     status: 'failed',
     completed: [{ index: 0, capability: 'note.open' }],
-    current: { index: 1, capability: 'note.archive', state: 'failed',
-      reason: 'denied', outcomeUnknown: false },
+    current: {
+      index: 1,
+      capability: 'note.archive',
+      state: 'failed',
+      reason: 'denied',
+      outcomeUnknown: false,
+    },
     remaining: [],
   })
   assert.equal(desk.notes[0].archived, false)
@@ -53,9 +65,11 @@ test('permission revoked without changing planner context prevents the archive',
 })
 
 test('invalid model args never reach host functions', async () => {
-  const { desk, runtime } = createDesk({ propose: async () => ({ steps: [
-    { capability: 'note.open', args: { id: 'n1', extra: true } },
-  ] }) })
+  const { desk, runtime } = createDesk({
+    propose: async () => ({
+      steps: [{ capability: 'note.open', args: { id: 'n1', extra: true } }],
+    }),
+  })
   const result = await runtime.request('Open a note')
   assert.equal(result.status, 'failed')
   assert.equal(result.failed.reason, 'invalid_args')
@@ -67,9 +81,11 @@ test('nested checklist fields are validated before the host action runs', async 
     { capability: 'note.open', args: { id: 'n1' } },
     { capability: 'note.setChecklist', args: { note: { id: 'n1' }, items } },
   ]
-  const valid = createDesk({ propose: async () => ({ steps: steps([
-    { title: 'Review API' }, { title: 'Publish docs' },
-  ]) }) })
+  const valid = createDesk({
+    propose: async () => ({
+      steps: steps([{ title: 'Review API' }, { title: 'Publish docs' }]),
+    }),
+  })
   assert.equal((await valid.runtime.request('Prepare the release')).status, 'completed')
   assert.deepEqual(valid.desk.notes[0].checklist, ['Review API', 'Publish docs'])
 
@@ -79,11 +95,16 @@ test('nested checklist fields are validated before the host action runs', async 
     [{ title: 3 }],
     [],
   ]) {
-    const { desk, runtime } = createDesk({ propose: async () => ({ steps: steps(items) }) })
+    const { desk, runtime } = createDesk({
+      propose: async () => ({ steps: steps(items) }),
+    })
     const result = await runtime.request('Prepare the release')
     assert.equal(result.status, 'failed')
     assert.equal(result.failed.reason, 'invalid_args')
-    assert.deepEqual(result.completed.map(({ step }) => step.capability), ['note.open'])
+    assert.deepEqual(
+      result.completed.map(({ step }) => step.capability),
+      ['note.open'],
+    )
     assert.deepEqual(desk.notes[0].checklist, [])
   }
 })

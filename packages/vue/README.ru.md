@@ -51,7 +51,7 @@ const result = await assistant.request('Добавь один')
 | `pending` | Вычисляемый readonly ref с ожидающим подтверждения статусом либо `null`. Покажите `pending.step` и `effect`; подтверждайте/отклоняйте только по действию пользователя. |
 | `busy` | Неглубокий readonly boolean ref активного `request`/`confirm`. |
 | `error` | Неглубокий readonly ref с **выброшенной** ошибкой или `null`. Статусы ядра, например `failed`, находятся в `status`, не в `error`. |
-| `request(instruction)` | `Promise<RuntimeStatus>`; нельзя начинать при текущей операции или ожидающем плане. |
+| `request(instruction, options?)` | `Promise<RuntimeStatus>`; передайте `{ includeDescription: true }`, чтобы запросить у планировщика описание этого плана. Нельзя начинать при текущей операции или ожидающем плане. |
 | `confirm()` | `Promise<RuntimeStatus>`; продолжает `pending`, может вернуть новый `pending`. |
 | `reject()` | `RuntimeStatus`; отклоняет ожидающий шаг. |
 | `cancel()` | Прерывает активный запрос/подтверждение; **не** отклоняет ожидающий план (для этого `reject()`). |

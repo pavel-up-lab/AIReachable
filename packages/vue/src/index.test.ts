@@ -30,6 +30,25 @@ function setup(
 const plan = { steps: [{ capability: 'items.select', args: { id: 'b' } }] }
 
 describe('useCapabilityRuntime', () => {
+  it('passes an optional description preference to the planner', async () => {
+    const propose = vi.fn(async (_request: unknown) => ({ steps: [] }))
+    const scope = effectScope()
+    const runtime = scope.run(() => useCapabilityRuntime(setup({ propose })))!
+
+    expect(
+      await runtime.request('explain', { includeDescription: true }),
+    ).toMatchObject({
+      status: 'no_changes',
+    })
+    expect(propose.mock.calls[0]?.[0]).toMatchObject({
+      includeDescription: true,
+      signal: expect.any(AbortSignal),
+    })
+    await runtime.request('plain')
+    expect(propose.mock.calls[1]?.[0]).not.toHaveProperty('includeDescription')
+    scope.stop()
+  })
+
   it('keeps pending confirmation and rejection isolated between instances', async () => {
     const execute = vi.fn()
     const scope = effectScope()

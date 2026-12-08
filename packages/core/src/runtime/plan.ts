@@ -19,8 +19,13 @@ type EmptyStatus =
   | 'stale_planning'
   | 'cancelled'
 
-export function emptyResult(status: EmptyStatus): RuntimeStatus {
-  return { status, completed: [], unattempted: [] }
+export function emptyResult(status: EmptyStatus, description?: string): RuntimeStatus {
+  return {
+    status,
+    completed: [],
+    unattempted: [],
+    ...(description === undefined ? {} : { description }),
+  }
 }
 
 export function failure(
@@ -28,6 +33,7 @@ export function failure(
   index: number,
   completed: CompletedStep[],
   reason: FailedReason,
+  description?: string,
 ): RuntimeStatus {
   const failedStep = steps[index]!
 
@@ -41,6 +47,7 @@ export function failure(
       outcomeUnknown: reason === 'execution_error',
     },
     unattempted: steps.slice(index + NEXT_STEP_OFFSET),
+    ...(description === undefined ? {} : { description }),
   }
 }
 
@@ -48,6 +55,7 @@ export function rejection(
   steps: Step[],
   index: number,
   completed: CompletedStep[],
+  description?: string,
 ): RuntimeStatus {
   const declinedStep = steps[index]!
 
@@ -56,6 +64,7 @@ export function rejection(
     completed,
     declined: { index, step: declinedStep },
     unattempted: steps.slice(index),
+    ...(description === undefined ? {} : { description }),
   }
 }
 
@@ -64,6 +73,7 @@ export function confirmation(
   index: number,
   completed: CompletedStep[],
   effect: Capability['effect'],
+  description?: string,
 ): RuntimeStatus {
   const stepAwaitingConfirmation = steps[index]!
 
@@ -74,11 +84,20 @@ export function confirmation(
     effect,
     plan: steps.slice(),
     unattempted: steps.slice(index),
+    ...(description === undefined ? {} : { description }),
   }
 }
 
-export function completedResult(completed: CompletedStep[]): RuntimeStatus {
-  return { status: 'completed', completed, unattempted: [] }
+export function completedResult(
+  completed: CompletedStep[],
+  description?: string,
+): RuntimeStatus {
+  return {
+    status: 'completed',
+    completed,
+    unattempted: [],
+    ...(description === undefined ? {} : { description }),
+  }
 }
 
 export function plannerCapabilities(

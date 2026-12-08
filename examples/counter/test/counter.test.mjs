@@ -15,7 +15,9 @@ test('model mode uses the real provider contract without making a network reques
 
 test('an invalid proposal does not change the counter', async () => {
   const { state, runtime } = createCounter({
-    propose: async () => ({ steps: [{ capability: 'counter.add', args: { amount: -1 } }] }),
+    propose: async () => ({
+      steps: [{ capability: 'counter.add', args: { amount: -1 } }],
+    }),
   })
   const result = await runtime.request('Subtract one')
   assert.equal(result.status, 'failed')
@@ -25,7 +27,9 @@ test('an invalid proposal does not change the counter', async () => {
 
 test('a planner cannot bypass the declared capability', async () => {
   const { state, runtime } = createCounter({
-    propose: async () => ({ steps: [{ capability: 'counter.set', args: { count: 999 } }] }),
+    propose: async () => ({
+      steps: [{ capability: 'counter.set', args: { count: 999 } }],
+    }),
   })
   assert.equal((await runtime.request('Set to 999')).status, 'invalid_plan')
   assert.equal(state.count, 0)

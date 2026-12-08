@@ -11,7 +11,10 @@ export type Desk = {
   archivedIds: string[]
 }
 
-export function createDesk(planner: Planner): { desk: Desk; runtime: CapabilityRuntime } {
+export function createDesk(planner: Planner): {
+  desk: Desk
+  runtime: CapabilityRuntime
+} {
   const desk: Desk = {
     notes: [{ id: 'n1', title: 'Release notes', archived: false, checklist: [] }],
     currentId: null,
@@ -19,7 +22,7 @@ export function createDesk(planner: Planner): { desk: Desk; runtime: CapabilityR
     archivedIds: [],
   }
 
-  function note(id: string): Note | undefined {
+  function findNote(id: string): Note | undefined {
     return desk.notes.find((item) => item.id === id)
   }
 
@@ -28,22 +31,34 @@ export function createDesk(planner: Planner): { desk: Desk; runtime: CapabilityR
   }
 
   function canOpen({ id }: { id: string }) {
-    return Boolean(note(id) && !note(id)?.archived)
+    const targetNote = findNote(id)
+    return Boolean(targetNote && !targetNote.archived)
   }
 
-  function setChecklist({ note: target, items }: { note: { id: string }; items: { title: string }[] }) {
-    const current = note(target.id)
+  function setChecklist({
+    note: target,
+    items,
+  }: {
+    note: { id: string }
+    items: { title: string }[]
+  }) {
+    const current = findNote(target.id)
     if (!current) throw new Error('Note disappeared')
+
     current.checklist = items.map(({ title }) => title)
   }
 
   function canSetChecklist({ note: target }: { note: { id: string } }) {
-    return desk.currentId === target.id && Boolean(note(target.id) && !note(target.id)?.archived)
+    if (desk.currentId !== target.id) return false
+
+    const targetNote = findNote(target.id)
+    return Boolean(targetNote && !targetNote.archived)
   }
 
   function archiveNote({ id }: { id: string }) {
-    const current = note(id)
+    const current = findNote(id)
     if (!current) throw new Error('Note disappeared')
+
     // In an actual app, its backend must ALSO enforce authorization.
     current.archived = true
     desk.archivedIds.push(id)
@@ -51,7 +66,10 @@ export function createDesk(planner: Planner): { desk: Desk; runtime: CapabilityR
   }
 
   function canArchive({ id }: { id: string }) {
-    return desk.currentId === id && Boolean(note(id) && !note(id)?.archived)
+    if (desk.currentId !== id) return false
+
+    const targetNote = findNote(id)
+    return Boolean(targetNote && !targetNote.archived)
   }
 
   function mayArchive() {
@@ -61,8 +79,12 @@ export function createDesk(planner: Planner): { desk: Desk; runtime: CapabilityR
   function getContext() {
     return {
       currentId: desk.currentId,
-      notes: desk.notes.map(({ id, title, archived, checklist }) =>
-        ({ id, title, archived, checklist: [...checklist] })),
+      notes: desk.notes.map(({ id, title, archived, checklist }) => ({
+        id,
+        title,
+        archived,
+        checklist: [...checklist],
+      })),
       // Permission is intentionally NOT in model context. authorize() reads it live.
     }
   }
@@ -82,9 +104,15 @@ export function createDesk(planner: Planner): { desk: Desk; runtime: CapabilityR
     description: 'Replace the checklist of the opened note with named items',
     args: {
       note: { type: 'object', properties: { id: { type: 'string', minLength: 1 } } },
-      items: { type: 'array', items: {
-        type: 'object', properties: { title: { type: 'string', minLength: 1 } },
-      }, minItems: 1, maxItems: 5 },
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { title: { type: 'string', minLength: 1 } },
+        },
+        minItems: 1,
+        maxItems: 5,
+      },
     },
     effect: 'local',
     execute: setChecklist,

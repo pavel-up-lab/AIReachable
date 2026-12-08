@@ -52,7 +52,37 @@ test('sends a bounded-token JSON planning prompt to the configured endpoint with
   assert.equal(body.model, 'qwen3.8-flash-next-q2_0')
   assert.equal(body.max_completion_tokens, 4096)
   assert.equal(body.messages[0].role, 'system')
+  assert.ok(!body.messages[0].content.includes('"description"'))
   assert.deepEqual(JSON.parse(body.messages[1].content), request)
+})
+
+test('asks for an optional description only when requested, in both protocols', async () => {
+  for (const protocol of ['standard', 'compact']) {
+    for (const includeDescription of [true, false]) {
+      const instance = provider(
+        async (_url, init) => {
+          const body = JSON.parse(init.body)
+          assert.equal(
+            body.messages[0].content.includes('"description"'),
+            includeDescription,
+          )
+          assert.ok(!JSON.parse(body.messages[1].content).includeDescription)
+          return completion('{"steps":[]}')
+        },
+        { protocol },
+      )
+      assert.deepEqual(await instance.propose({ ...request, includeDescription }), {
+        steps: [],
+      })
+    }
+  }
+  await assert.rejects(
+    provider(async () => completion()).propose({
+      ...request,
+      includeDescription: 'yes',
+    }),
+    /^TypeError: includeDescription must be a boolean$/,
+  )
 })
 
 test('compact protocol maps request-local indices to canonical core plans', async () => {
@@ -109,6 +139,51 @@ test('compact protocol maps request-local indices to canonical core plans', asyn
       protocol: 'compact',
     }).propose(request),
     { steps: [] },
+  )
+})
+
+test('preserves an optional plan description in standard and compact responses', async () => {
+  const description = 'I will open the project.'
+  const standard = provider(async () =>
+    completion(
+      JSON.stringify({
+        steps: [{ capability: 'open', args: { id: 'example' } }],
+        description,
+      }),
+    ),
+  )
+  assert.deepEqual(await standard.propose(request), {
+    steps: [{ capability: 'open', args: { id: 'example' } }],
+    description,
+  })
+
+  const compact = provider(
+    async () =>
+      completion(JSON.stringify({ steps: [[0, { id: 'example' }]], description })),
+    { protocol: 'compact' },
+  )
+  assert.deepEqual(await compact.propose(request), {
+    steps: [{ capability: 'open', args: { id: 'example' } }],
+    description,
+  })
+})
+
+test('compact protocol refuses malformed and oversized descriptions', async () => {
+  for (const description of [null, 1, '', '  ', '界'.repeat(683)]) {
+    await assert.rejects(
+      provider(
+        async () => completion(JSON.stringify({ steps: [[0, {}]], description })),
+        { protocol: 'compact' },
+      ).propose(request),
+      /^Error: Planner endpoint returned invalid compact plan$/,
+    )
+  }
+  await assert.rejects(
+    provider(
+      async () => completion('{"steps":[[0,{}]],"description":null,"extra":true}'),
+      { protocol: 'compact' },
+    ).propose(request),
+    /^Error: Planner endpoint returned invalid compact plan$/,
   )
 })
 

@@ -9,8 +9,8 @@ reformat unrelated files just to satisfy this guide.
 
 - Use the root `.prettierrc.json`: two spaces, no tabs or semicolons, single
   quotes, trailing commas, parentheses around arrow parameters and an
-  88-character print width. Run `corepack pnpm format` for package source and
-  tests, and `corepack pnpm format:check` before committing.
+  88-character print width. Run `corepack pnpm format` for package source,
+  tests, apps and examples, and `corepack pnpm format:check` before committing.
 - Do not squeeze multiple operations onto one line to avoid line breaks.
 - Use one blank line between logical stages: input checks, data preparation,
   side effects, result assembly and return. Put a blank line between a

@@ -1,18 +1,40 @@
-import { CapabilityRuntime, defineCapability, type Planner, type RuntimeOptions } from '@aireachable/core'
 import {
-  addProjectTask, createProject, deleteProject, getDemoContext, selected,
-  state, updateProject, searchProjects, filterProjects, showProjects,
+  CapabilityRuntime,
+  defineCapability,
+  type Planner,
+  type RuntimeOptions,
+} from '@aireachable/core'
+import {
+  addProjectTask,
+  createProject,
+  deleteProject,
+  filterProjects,
+  getDemoContext,
+  searchProjects,
+  selected,
+  showProjects,
+  state,
+  updateProject,
 } from '../../../entities/project'
-import type { ProjectFilter, ProjectInput, ProjectStatus } from '../../../entities/project'
+import type {
+  ProjectFilter,
+  ProjectInput,
+  ProjectStatus,
+} from '../../../entities/project'
 
 const statuses: ProjectStatus[] = ['Planning', 'In progress', 'Done']
 type ProjectArgs = ProjectInput & { projectId: string }
 
 function isProjectInput(input: ProjectInput): boolean {
-  return Boolean(input.name.trim() && input.summary.trim() && input.owner.trim() &&
-    statuses.includes(input.status) && /^\d{4}-\d{2}-\d{2}$/.test(input.dueDate) &&
+  return Boolean(
+    input.name.trim() &&
+    input.summary.trim() &&
+    input.owner.trim() &&
+    statuses.includes(input.status) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(input.dueDate) &&
     !Number.isNaN(Date.parse(`${input.dueDate}T00:00:00Z`)) &&
-    new Date(`${input.dueDate}T00:00:00Z`).toISOString().slice(0, 10) === input.dueDate)
+    new Date(`${input.dueDate}T00:00:00Z`).toISOString().slice(0, 10) === input.dueDate,
+  )
 }
 
 function projectFields(input: ProjectArgs): ProjectInput {
@@ -20,12 +42,8 @@ function projectFields(input: ProjectArgs): ProjectInput {
   return { name, summary, owner, status, dueDate }
 }
 
-function validFields(input: ProjectInput) {
-  return isProjectInput(input)
-}
-
 function canCreate(input: ProjectInput) {
-  return validFields(input) && state.projects.length < 50
+  return isProjectInput(input) && state.projects.length < 50
 }
 
 function createRecord(input: ProjectInput) {
@@ -33,7 +51,7 @@ function createRecord(input: ProjectInput) {
 }
 
 function canEdit({ projectId, ...input }: ProjectArgs) {
-  return state.projects.some((item) => item.id === projectId) && validFields(input)
+  return state.projects.some((item) => item.id === projectId) && isProjectInput(input)
 }
 
 function editRecord(input: ProjectArgs) {
@@ -105,7 +123,8 @@ const navigate = defineCapability({
 
 const search = defineCapability({
   name: 'project.search',
-  description: 'Search the project table by project name, owner or summary. Use an empty query to clear search and show all projects. Opens the list screen.',
+  description:
+    'Search the project table by project name, owner or summary. Use an empty query to clear search and show all projects. Opens the list screen.',
   args: { query: { type: 'string' } },
   effect: 'local',
   confirmation: 'none',
@@ -115,7 +134,8 @@ const search = defineCapability({
 
 const filter = defineCapability({
   name: 'project.filter',
-  description: 'Filter the project table by exact status: All, Planning, In progress, or Done. Use All to clear the filter. Opens the list screen.',
+  description:
+    'Filter the project table by exact status: All, Planning, In progress, or Done. Use All to clear the filter. Opens the list screen.',
   args: { status: { type: 'string', minLength: 1 } },
   effect: 'local',
   confirmation: 'none',
@@ -125,13 +145,29 @@ const filter = defineCapability({
 
 const backToList = defineCapability({
   name: 'project.show_list',
-  description: 'Return from project details to the project table, preserving the current search and status filter.',
-  schema: { parse(input: unknown): Record<string, never> {
-    if (!input || typeof input !== 'object' || Array.isArray(input) ||
-        Object.keys(input).length !== 0) throw new Error('Expected no arguments')
-    return {}
-  } },
-  parameters: { type: 'object', additionalProperties: false, properties: {}, required: [] },
+  description:
+    'Return from project details to the project table, preserving the current search and status filter.',
+  schema: {
+    parse(input: unknown): Record<string, never> {
+      const hasUnexpectedArguments =
+        !input ||
+        typeof input !== 'object' ||
+        Array.isArray(input) ||
+        Object.keys(input).length !== 0
+
+      if (hasUnexpectedArguments) {
+        throw new Error('Expected no arguments')
+      }
+
+      return {}
+    },
+  },
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {},
+    required: [],
+  },
   effect: 'local',
   confirmation: 'none',
   execute: returnToList,
@@ -139,10 +175,14 @@ const backToList = defineCapability({
 
 const create = defineCapability({
   name: 'project.create',
-  description: 'Create a new project in local browser state. Supply name, summary, owner, status and due date; no project id is needed.',
+  description:
+    'Create a new project in local browser state. Supply name, summary, owner, status and due date; no project id is needed.',
   args: {
-    name: projectArgs.name, summary: projectArgs.summary, owner: projectArgs.owner,
-    status: projectArgs.status, dueDate: projectArgs.dueDate,
+    name: projectArgs.name,
+    summary: projectArgs.summary,
+    owner: projectArgs.owner,
+    status: projectArgs.status,
+    dueDate: projectArgs.dueDate,
   },
   effect: 'local',
   // Creating records is a consequential operation; require explicit approval.
@@ -152,7 +192,8 @@ const create = defineCapability({
 
 const edit = defineCapability({
   name: 'project.edit',
-  description: 'Replace the fields of an existing project locally. Supply all fields and an id from context.',
+  description:
+    'Replace the fields of an existing project locally. Supply all fields and an id from context.',
   args: projectArgs,
   effect: 'local',
   available: canEdit,
@@ -161,7 +202,8 @@ const edit = defineCapability({
 
 const remove = defineCapability({
   name: 'project.delete',
-  description: 'Permanently remove a project from local browser state by its id. Requires user confirmation.',
+  description:
+    'Permanently remove a project from local browser state by its id. Requires user confirmation.',
   args: { projectId: { type: 'string', minLength: 1 } },
   effect: 'local',
   available: canDelete,
@@ -171,14 +213,26 @@ const remove = defineCapability({
 const addTask = defineCapability({
   name: 'project.add_task',
   description: 'Add a task to the open project locally.',
-  args: { projectId: { type: 'string', minLength: 1 }, title: { type: 'string', minLength: 1 } },
+  args: {
+    projectId: { type: 'string', minLength: 1 },
+    title: { type: 'string', minLength: 1 },
+  },
   effect: 'local',
   confirmation: 'none',
   available: canAddTask,
   execute: addTaskToProject,
 })
 
-export const capabilities = [navigate, search, filter, backToList, create, edit, remove, addTask]
+export const capabilities = [
+  navigate,
+  search,
+  filter,
+  backToList,
+  create,
+  edit,
+  remove,
+  addTask,
+]
 
 export function createDemoOptions(planner: Planner): RuntimeOptions {
   return { planner, capabilities, getContext: getDemoContext }
