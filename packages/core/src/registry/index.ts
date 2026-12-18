@@ -1,13 +1,25 @@
 import type { Capability, PlanRequest } from '../types/index.js'
 import { forbidden, safeData } from '../validation/safe-data.js'
+import { exportInputSchema } from '../validation/schema.js'
 
 const MAX_CAPABILITIES = 64
 const BYTES_PER_KIBIBYTE = 1024
 const MAX_GUIDANCE_BYTES = 32 * BYTES_PER_KIBIBYTE
 
 const CAPABILITY_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9._-]{0,127}$/
-const ALLOWED_EFFECTS = ['local', 'backend', 'unknown']
+const ALLOWED_EFFECTS = [
+  'read',
+  'reversible-write',
+  'irreversible-write',
+  'external-action',
+  'local',
+  'backend',
+  'unknown',
+]
 const ALLOWED_CONFIRMATIONS = ['required', 'none']
+const ALLOWED_RISKS = ['low', 'medium', 'high', 'critical']
+const ALLOWED_INTERACTIONS = ['required', 'optional']
+const PERMISSION_PATTERN = /^[a-zA-Z][a-zA-Z0-9:._-]{0,127}$/
 
 const encoder = new TextEncoder()
 
@@ -50,10 +62,40 @@ function validateCapability(
   }
 
   const hasInvalidSchema =
-    !capability.schema || typeof capability.schema.parse !== 'function'
+    !capability.schema ||
+    (typeof (capability.schema as { parse?: unknown }).parse !== 'function' &&
+      typeof (capability.schema as { '~standard'?: { validate?: unknown } })[
+        '~standard'
+      ]?.validate !== 'function')
 
   if (hasInvalidSchema) {
-    throw new Error('invalid capability declaration: schema.parse must be a function')
+    throw new Error(
+      'invalid capability declaration: schema.parse or Standard Schema V1 validate must be a function',
+    )
+  }
+
+  const isStandardInputSchema = '~standard' in capability.schema
+  const lacksExportableInput =
+    isStandardInputSchema &&
+    capability.parameters === undefined &&
+    exportInputSchema(capability.schema) === undefined
+  if (lacksExportableInput) {
+    throw new Error(
+      'invalid capability declaration: Standard Schema input needs a JSON Schema converter or explicit parameters',
+    )
+  }
+
+  const hasInvalidResultSchema =
+    capability.resultSchema !== undefined &&
+    typeof (capability.resultSchema as { parse?: unknown }).parse !== 'function' &&
+    typeof (capability.resultSchema as { '~standard'?: { validate?: unknown } })[
+      '~standard'
+    ]?.validate !== 'function'
+
+  if (hasInvalidResultSchema) {
+    throw new Error(
+      'invalid capability declaration: resultSchema.parse or Standard Schema V1 validate must be a function',
+    )
   }
 
   const hasInvalidExecute = typeof capability.execute !== 'function'
@@ -85,6 +127,51 @@ function validateCapability(
       'invalid capability declaration: confirmation must be required or none',
     )
   }
+
+  if (capability.risk !== undefined && !ALLOWED_RISKS.includes(capability.risk)) {
+    throw new Error('invalid capability declaration: risk is invalid')
+  }
+
+  const policy = capability.policy
+  const hasInvalidPolicy =
+    policy !== undefined &&
+    (!policy ||
+      typeof policy !== 'object' ||
+      (policy.confirmation !== undefined &&
+        !ALLOWED_CONFIRMATIONS.includes(policy.confirmation)) ||
+      (policy.userInteraction !== undefined &&
+        !ALLOWED_INTERACTIONS.includes(policy.userInteraction)) ||
+      (policy.permissions !== undefined &&
+        (!Array.isArray(policy.permissions) ||
+          policy.permissions.some(
+            (permission) =>
+              typeof permission !== 'string' || !PERMISSION_PATTERN.test(permission),
+          ) ||
+          new Set(policy.permissions).size !== policy.permissions.length)))
+
+  if (hasInvalidPolicy) {
+    throw new Error('invalid capability declaration: policy is invalid')
+  }
+
+  const disablesSensitiveConfirmation =
+    policy?.confirmation === 'none' &&
+    (capability.risk === 'critical' || policy.userInteraction === 'required')
+  if (disablesSensitiveConfirmation) {
+    throw new Error(
+      'invalid capability declaration: critical or user-interactive actions require confirmation',
+    )
+  }
+
+  if (
+    capability.precondition !== undefined &&
+    typeof capability.precondition !== 'function'
+  ) {
+    throw new Error('invalid capability declaration: precondition must be a function')
+  }
+
+  if (capability.preview !== undefined && typeof capability.preview !== 'function') {
+    throw new Error('invalid capability declaration: preview must be a function')
+  }
 }
 
 function guidanceFor(
@@ -93,9 +180,14 @@ function guidanceFor(
   return {
     name: capability.name,
     description: capability.description,
-    ...(capability.parameters === undefined
+    ...(capability.parameters === undefined &&
+    exportInputSchema(capability.schema) === undefined
       ? {}
-      : { parameters: safeData(capability.parameters) }),
+      : {
+          parameters: safeData(
+            capability.parameters ?? exportInputSchema(capability.schema),
+          ),
+        }),
   }
 }
 

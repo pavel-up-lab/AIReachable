@@ -6,7 +6,40 @@ Framework-independent AIReachable runtime. Your application registers functions 
 
 ## Public exports
 
-From `@aireachable/core`: `CapabilityRuntime`; optional helpers `defineCapability`, `defineArguments`, `createCapabilityBuilder`, `isPending`, `isFailure`, `progress`, `summarizePlan`; and types `Capability<T>`, `Planner`, `PlanRequest`, `RequestOptions`, `RuntimeOptions`, `RuntimeStatus`, `RuntimeEvent`, `PlanSummary`, `Step`, `CompletedStep`, `FailedStep`. Internal subpaths are **not** public exports.
+From `@aireachable/core`: `CapabilityRuntime`; optional helpers `defineCapability`, `defineArguments`, `createCapabilityBuilder`, `isPending`, `isFailure`, `progress`, `summarizePlan`, `errorFromStatus`, `resolveEntity`, `exportInputSchema`, `exportOutputSchema`; and the runtime, schema, policy, principal, context and error types exported by the package entrypoint. Internal subpaths are **not** public exports.
+
+The P0 contracts and requirement matrix are documented in
+[`docs/p0-runtime.md`](../../docs/p0-runtime.md). The short rule is **AI
+proposes. Runtime validates. Application executes.**
+
+### Schema-first and policy-first capabilities
+
+`schema` and `resultSchema` accept either the existing synchronous
+`{ parse(input) }` contract or Standard Schema V1 (sync or async).
+Standard-JSON-Schema-capable validators automatically provide draft 2020-12
+planner/transport guidance. Core has no runtime dependency on a validator.
+
+Use `read`, `reversible-write`, `irreversible-write` or `external-action` for
+new capabilities. Set `policy.permissions`, `policy.confirmation` and
+`policy.userInteraction`; supply the trusted identity with `getPrincipal`.
+Model arguments are never a principal. Supply `getContextEnvelope` with a
+revision and optional expiry for freshness checks, and use `precondition` for a
+side-effect-free host check.
+
+Pending results now include a safe `preview`, one-use `previewToken` and
+`expiresAt`. `confirm()` remains compatible and means trusted UI approval.
+Trusted integrations can call
+`commit(token, 'ui' | 'programmatic' | 'external')`; a capability with required
+user interaction cannot be programmatically approved. Permissions, context and
+preconditions are checked again immediately before `execute`.
+`prepare(proposal, signal?, expectedContext?)` is the explicit protocol name
+for `submit(...)`; both use the same path and grant no approval authority.
+
+When `resultSchema` is present, a valid result appears on
+`CompletedStep.result`. An invalid result produces `INVALID_RESULT` with an
+unknown outcome: validation happens after the handler, so it does not imply
+that a side effect did not occur. `errorFromStatus` provides stable redacted
+metadata for host and adapter responses.
 
 ```ts
 import { CapabilityRuntime } from '@aireachable/core'
@@ -146,12 +179,15 @@ The planner above is deterministic; supply any object satisfying `Planner` for a
 | --- | --- |
 | `name` | Unique identifier, 1–128 characters; Latin letter first, then letters/digits/`.`/`_`/`-`. Path segments `__proto__`, `prototype`, `constructor` are rejected. |
 | `description` | Nonempty, natural-language planner guidance. Describe purpose and consequences. Do not include secrets. |
-| `parameters?` | JSON-safe hint for planner arguments (commonly JSON Schema-shaped). **Not** enforced by core; keep it consistent with `schema.parse`. |
-| `schema.parse(input)` | Host parser. Must reject invalid arguments and return JSON-safe data with the **same JSON representation** as the proposed args; coercion, inserting defaults and changing fields fail. Called again on confirmation. |
+| `parameters?` | Explicit JSON-safe planner/transport hint. Legacy parsers must keep it consistent manually. Standard Schema inputs derive it from Standard JSON Schema; without a converter, provide it explicitly. |
+| `schema` | Legacy `parse(input)` or Standard Schema V1 validator. Must reject invalid arguments and return JSON-safe data with the **same JSON representation** as the proposed args; coercion, inserting defaults and changing fields fail. Called again on confirmation. |
+| `resultSchema?` | Validates and safely copies the handler result. Invalid output is not exposed and reports `INVALID_RESULT` with unknown outcome. |
 | `available?(args)` | Live precondition; only `true` permits execution. Receives a detached copy. |
 | `authorize?(args)` | Live host permission check; only `true` permits execution. Receives a detached copy; rechecked after confirmation. The backend must enforce permissions independently. |
-| `execute(args)` | Host function; may be async. Its return value is not part of the status. Errors stop the plan and the outcome of an external effect may be unknown. |
-| `effect` | Required `'local'`, `'backend'` or `'unknown'`; appears in `pending` for display. The app must classify effects honestly. |
+| `execute(args)` | Host function; may be async. A result is exposed only when `resultSchema` validates it. Errors stop the plan and the outcome of an external effect may be unknown. |
+| `effect` | Use `read`, `reversible-write`, `irreversible-write` or `external-action`. Legacy `local`, `backend` and `unknown` remain accepted. |
+| `risk`, `policy` | Optional declarative risk, permission scopes, confirmation and user-interaction requirements. Critical/user-interactive actions cannot disable confirmation. |
+| `precondition`, `preview` | Side-effect-free host callbacks. Preconditions run before prepare and commit; preview creates structured confirmation data. |
 | `confirmation?` | `'required'` or `'none'`; **omitting it requires confirmation for every action**, even local ones. For backend writes/autosave do not opt out unless explicitly intended. |
 
 `getContext()` is called again while planning, between steps and after confirmation. It must return plain JSON-safe data; no functions, dates, classes, accessors, cycles, reactive proxies or sensitive data. It is not a permission source. Context equality uses serialized snapshots: a state change restored to the same snapshot is not detectable. Model proposals are validated **step by step**, not re-planned after each execution.

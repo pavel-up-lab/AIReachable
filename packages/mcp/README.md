@@ -2,6 +2,13 @@
 
 # @aireachable/mcp
 
+All tool calls enter the same Core validation, principal, policy, precondition
+and confirmation path as model plans. Public failures include Core's stable
+redacted `error` metadata. A pending tool call is returned as
+`INTERACTION_REQUIRED`; MCP cannot approve it. Keep each authenticated user's
+runtime/session isolated and perform authoritative authorization in the
+application backend.
+
 **Register once. Connect any compatible AI.** A Node.js MCP server adapter for
 AIReachable Core capabilities. This package does not connect to browser sessions:
 a WebMCP-to-Node bridge is separate future work.

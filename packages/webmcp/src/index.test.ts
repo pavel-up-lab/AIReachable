@@ -65,10 +65,11 @@ describe('registerPlanTools', () => {
       context: { projectId: 'p1' },
       capabilities: [{ name: 'project.edit', description: 'Edit project' }],
     })
-    expect(await invoke(SUBMIT_TOOL_NAME, submission)).toEqual({
+    expect(await invoke(SUBMIT_TOOL_NAME, submission)).toMatchObject({
       status: 'pending',
       completedCount: 0,
       unattemptedCount: 1,
+      error: { code: 'INTERACTION_REQUIRED', outcome: 'not_started' },
     })
     expect(planHost.submit).toHaveBeenCalledWith(
       { steps: submission.steps },
@@ -145,11 +146,12 @@ describe('registerPlanTools', () => {
     })
     await registerPlanTools(planHost, modelContext)
 
-    expect(await invoke(SUBMIT_TOOL_NAME, { context: {}, steps: [] })).toEqual({
+    expect(await invoke(SUBMIT_TOOL_NAME, { context: {}, steps: [] })).toMatchObject({
       status: 'failed',
       completedCount: 0,
       unattemptedCount: 0,
       outcomeUnknown: true,
+      error: { code: 'OUTCOME_UNKNOWN', outcome: 'unknown' },
     })
   })
 

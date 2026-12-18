@@ -11,6 +11,8 @@ const encoder = new TextEncoder()
 const hasOwn = (value: object, key: string) =>
   Object.prototype.hasOwnProperty.call(value, key)
 
+export class CapabilityNotFoundError extends Error {}
+
 export function parseProposal(
   rawProposal: unknown,
   registry: Map<string, Capability<unknown>>,
@@ -59,7 +61,7 @@ export function parseProposal(
     const isUnknownCapability =
       typeof capability !== 'string' || !registry.has(capability)
 
-    if (isUnknownCapability) throw new Error('unknown capability')
+    if (isUnknownCapability) throw new CapabilityNotFoundError('unknown capability')
 
     return { capability, args }
   })

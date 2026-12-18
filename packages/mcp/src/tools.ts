@@ -1,4 +1,4 @@
-import { CapabilityRuntime } from '@aireachable/core'
+import { CapabilityRuntime, errorFromStatus } from '@aireachable/core'
 import type { RuntimeOptions, RuntimeStatus } from '@aireachable/core'
 import { Server } from '@modelcontextprotocol/server'
 import type { Tool } from '@modelcontextprotocol/server'
@@ -40,6 +40,7 @@ function toolParameters(name: string, parameters: unknown): Tool['inputSchema'] 
 }
 
 function publicResult(status: RuntimeStatus) {
+  const error = errorFromStatus(status)
   const result = {
     status: status.status,
     completedCount: status.completed.length,
@@ -47,18 +48,13 @@ function publicResult(status: RuntimeStatus) {
     ...(status.status === 'failed' && status.failed.outcomeUnknown
       ? { outcomeUnknown: true }
       : {}),
+    ...(error === undefined ? {} : { error }),
   }
 
   return {
     content: [{ type: 'text' as const, text: JSON.stringify(result) }],
     structuredContent: result,
-    ...(status.status === 'failed' ||
-    status.status === 'invalid_plan' ||
-    status.status === 'stale_planning' ||
-    status.status === 'context_error' ||
-    status.status === 'cancelled'
-      ? { isError: true }
-      : {}),
+    ...(error === undefined ? {} : { isError: true }),
   }
 }
 

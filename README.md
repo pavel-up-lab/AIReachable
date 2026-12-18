@@ -31,6 +31,7 @@ Install only the packages your application needs; Vue, the provider and WebMCP a
 | Connect an external browser agent | [WebMCP adapter reference](packages/webmcp/README.md) |
 | Connect an external Node.js MCP client | [MCP adapter reference](packages/mcp/README.md) · [Runnable example](examples/mcp-node/README.md) |
 | Understand package boundaries | [Architecture](docs/architecture/package-boundaries.md) |
+| Review the controlled-execution security model and P0 matrix | [P0 runtime](docs/p0-runtime.md) |
 | Check archives and remaining release gates | [Release checklist](docs/release-checklist.md) |
 | Review versioning and ownership | [Release policy](docs/release-policy.md) · [MIT license](LICENSE) |
 | Follow the project code style | [Code style](docs/codestyle.md) |
@@ -52,4 +53,8 @@ corepack pnpm check:packages
 
 For an offline counter without a model: `corepack pnpm --filter @aireachable/example-counter start`. For the live counter: run an OpenAI-compatible server at `http://127.0.0.1:8080/v1` with model `qwen3.8-flash-next-q2_0`, then run `corepack pnpm counter:model`. See the [playground instructions](apps/playground/README.md) for a UI example; it uses only synthetic data and a development-only model proxy.
 
-The application owns the executable functions, permissions, server-side authorization, credentials and persistence. A multi-step plan can stop after some steps have executed: there is no automatic rollback or guarantee that a backend operation is idempotent.
+The governing principle is **AI proposes. Runtime validates. Application
+executes.** The application owns the executable functions, trusted principal,
+server-side authorization, credentials and persistence. A multi-step plan can
+stop after some steps have executed: there is no automatic rollback,
+exactly-once guarantee or guarantee that a backend operation is idempotent.

@@ -91,7 +91,10 @@ describe('MCP capabilities through Core', () => {
       name: capability.name,
       arguments: { title: 'secret' },
     })
-    expect(pending.structuredContent).toMatchObject({ status: 'pending' })
+    expect(pending.structuredContent).toMatchObject({
+      status: 'pending',
+      error: { code: 'INTERACTION_REQUIRED', outcome: 'not_started' },
+    })
     expect(JSON.stringify(pending)).not.toContain('secret')
     expect(instance.pending()?.pending.step.args).toEqual({ title: 'secret' })
     expect(execute).not.toHaveBeenCalled()

@@ -6,6 +6,17 @@ changes may require a new minor release. The initial `0.1.0` packages have been 
 
 ## Unreleased
 
+- Add Standard Schema V1 input/output validation and Standard JSON Schema
+  export without coupling Core to a schema library.
+- Add declarative effects, risk, host-owned principals, permission policies,
+  revisioned context, preconditions and explicit entity-resolution outcomes.
+- Add one-use expiring preview tokens and trusted UI/programmatic/external
+  commit paths, with repeated checks before execution.
+- Add stable redacted runtime errors across Core, MCP and WebMCP, including
+  conservative unknown-outcome reporting after handler/output failures.
+- Add a deterministic P0 conformance suite and document security, atomicity
+  and durability boundaries.
+
 ## 0.2.0 — OpenAI-compatible provider (prepared)
 
 - Add an optional compact indexed-plan wire format to the OpenAI-compatible
