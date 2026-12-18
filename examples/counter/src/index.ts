@@ -38,9 +38,9 @@ export function createCounter(planning: Planner = offlinePlanner) {
     name: 'counter.add',
     description: 'Add a positive integer to the counter',
     args: { amount: { type: 'integer', minimum: 1 } },
-    effect: 'local',
+    effect: 'reversible-write',
     execute: addToCounter,
-    confirmation: 'none', // Explicit opt-out for this purely local action.
+    confirmation: 'none', // Explicit opt-out for this reversible local demo action.
     available: canAdd,
   })
 

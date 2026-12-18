@@ -1,15 +1,17 @@
 import type {
   Capability,
   CompletedStep,
+  ContextEnvelope,
   PlanRequest,
   RequestOptions,
   RuntimeEvent,
   RuntimeOptions,
   RuntimeStatus,
+  Principal,
   Step,
 } from '../types/index.js'
 import { createRegistry } from '../registry/index.js'
-import { parseProposal } from '../validation/proposal.js'
+import { CapabilityNotFoundError, parseProposal } from '../validation/proposal.js'
 import { publicStatus, safeData, snapshot } from '../validation/safe-data.js'
 import {
   completedResult,
@@ -21,17 +23,24 @@ import {
   rejection,
 } from './plan.js'
 import { checkStep } from './checks.js'
+import { parseSchema } from '../validation/schema.js'
+import { runtimeError, traceId } from './errors.js'
 
 const encoder = new TextEncoder()
 
 const MAX_INSTRUCTION_BYTES = 4096
 const FIRST_STEP_INDEX = 0
+const DEFAULT_CONFIRMATION_TTL_MS = 5 * 60_000
 
 type PendingPlan = {
   steps: Step[]
   index: number
   completed: CompletedStep[]
   context: string
+  contextRevision: string
+  principal: string
+  previewToken: string
+  expiresAt: number
   description?: string
 }
 
@@ -39,9 +48,70 @@ export class CapabilityRuntime {
   private readonly registry: Map<string, Capability<unknown>>
   private readonly guidance: PlanRequest['capabilities']
   private pending?: PendingPlan
+  private settledConfirmation?: PendingPlan
   private busy = false
 
+  private now(): number {
+    return this.options.now?.() ?? Date.now()
+  }
+
+  private contextEnvelope(): ContextEnvelope {
+    const supplied = this.options.getContextEnvelope?.()
+    const legacyContext = supplied === undefined ? this.options.getContext() : undefined
+    const envelope =
+      supplied ??
+      ({
+        data: legacyContext,
+        revision: snapshot(legacyContext),
+      } satisfies ContextEnvelope)
+    const invalidEnvelope =
+      !envelope ||
+      typeof envelope !== 'object' ||
+      typeof envelope.revision !== 'string' ||
+      !envelope.revision ||
+      (envelope.expiresAt !== undefined &&
+        (!Number.isFinite(envelope.expiresAt) || envelope.expiresAt <= this.now()))
+
+    if (invalidEnvelope) throw new Error('stale context')
+
+    return safeData(envelope) as ContextEnvelope
+  }
+
+  private principal(): Principal {
+    const principal = this.options.getPrincipal?.() ?? { id: 'anonymous' }
+    const invalidPrincipal =
+      !principal ||
+      typeof principal.id !== 'string' ||
+      !principal.id ||
+      (principal.roles !== undefined && !Array.isArray(principal.roles)) ||
+      (principal.roles?.some((role) => typeof role !== 'string' || !role) ?? false) ||
+      (principal.permissions !== undefined && !Array.isArray(principal.permissions)) ||
+      (principal.permissions?.some(
+        (permission) => typeof permission !== 'string' || !permission,
+      ) ??
+        false)
+
+    if (invalidPrincipal) throw new Error('invalid principal')
+
+    return safeData(principal) as Principal
+  }
+
   constructor(private readonly options: RuntimeOptions) {
+    const invalidConfirmationTtl =
+      options.confirmationTtlMs !== undefined &&
+      (!Number.isSafeInteger(options.confirmationTtlMs) ||
+        options.confirmationTtlMs < 1)
+    if (invalidConfirmationTtl) {
+      throw new TypeError('confirmationTtlMs must be a positive safe integer')
+    }
+
+    if (
+      options.sessionId !== undefined &&
+      (typeof options.sessionId !== 'string' || !options.sessionId)
+    ) {
+      throw new TypeError('sessionId must be a nonempty string')
+    }
+
     const { registry, guidance } = createRegistry(options.capabilities)
 
     this.registry = registry
@@ -152,8 +222,16 @@ export class CapabilityRuntime {
 
       try {
         plan = parseProposal(proposal, this.registry)
-      } catch {
-        return this.result(emptyResult('invalid_plan'))
+      } catch (cause) {
+        return this.result(
+          emptyResult(
+            'invalid_plan',
+            undefined,
+            cause instanceof CapabilityNotFoundError
+              ? runtimeError('CAPABILITY_NOT_FOUND')
+              : undefined,
+          ),
+        )
       }
 
       const hasNoSteps = plan.steps.length === 0
@@ -214,8 +292,16 @@ export class CapabilityRuntime {
 
       try {
         plan = parseProposal(proposal, this.registry)
-      } catch {
-        return this.result(emptyResult('invalid_plan'))
+      } catch (cause) {
+        return this.result(
+          emptyResult(
+            'invalid_plan',
+            undefined,
+            cause instanceof CapabilityNotFoundError
+              ? runtimeError('CAPABILITY_NOT_FOUND')
+              : undefined,
+          ),
+        )
       }
 
       if (signal?.aborted) return this.result(emptyResult('cancelled'))
@@ -239,6 +325,15 @@ export class CapabilityRuntime {
     }
   }
 
+  /** Prepare an externally authored proposal without granting it confirmation authority. */
+  prepare(
+    proposal: unknown,
+    signal?: AbortSignal,
+    expectedContext?: unknown,
+  ): Promise<RuntimeStatus> {
+    return this.submit(proposal, signal, expectedContext)
+  }
+
   /** Expose only inert planner guidance and context to an explicitly trusted host. */
   describe(): Pick<PlanRequest, 'capabilities' | 'context'> {
     return {
@@ -248,14 +343,81 @@ export class CapabilityRuntime {
   }
 
   async confirm(signal?: AbortSignal): Promise<RuntimeStatus> {
+    return this.commit(this.pending?.previewToken, 'ui', signal)
+  }
+
+  async commit(
+    previewToken: string | undefined,
+    approval: 'ui' | 'programmatic' | 'external',
+    signal?: AbortSignal,
+  ): Promise<RuntimeStatus> {
     const cannotResume = this.busy || !this.pending
-    if (cannotResume) throw new Error('no resumable plan')
+    if (cannotResume) {
+      const replayed = this.settledConfirmation
+      if (previewToken && replayed?.previewToken === previewToken) {
+        return this.result(
+          failure(
+            replayed.steps,
+            replayed.index,
+            replayed.completed,
+            'invalid_confirmation',
+            replayed.description,
+          ),
+        )
+      }
+
+      throw new Error('no resumable plan')
+    }
 
     this.busy = true
     const pendingPlan = this.pending!
     this.pending = undefined
+    this.settledConfirmation = pendingPlan
 
     try {
+      if (previewToken !== pendingPlan.previewToken) {
+        return this.result(
+          failure(
+            pendingPlan.steps,
+            pendingPlan.index,
+            pendingPlan.completed,
+            'invalid_confirmation',
+            pendingPlan.description,
+          ),
+        )
+      }
+
+      if (this.now() >= pendingPlan.expiresAt) {
+        return this.result(
+          failure(
+            pendingPlan.steps,
+            pendingPlan.index,
+            pendingPlan.completed,
+            'confirmation_expired',
+            pendingPlan.description,
+          ),
+        )
+      }
+
+      const capability = this.registry.get(
+        pendingPlan.steps[pendingPlan.index]!.capability,
+      )!
+      if (
+        capability.policy?.userInteraction === 'required' &&
+        approval !== 'ui' &&
+        approval !== 'external'
+      ) {
+        return this.result(
+          failure(
+            pendingPlan.steps,
+            pendingPlan.index,
+            pendingPlan.completed,
+            'invalid_confirmation',
+            pendingPlan.description,
+          ),
+        )
+      }
+
       if (signal?.aborted)
         return this.result(
           failure(
@@ -268,8 +430,12 @@ export class CapabilityRuntime {
         )
 
       try {
+        const currentEnvelope = this.contextEnvelope()
+        const currentPrincipal = this.principal()
         const contextChangedSinceConfirmation =
-          snapshot(this.options.getContext()) !== pendingPlan.context
+          snapshot(currentEnvelope.data) !== pendingPlan.context ||
+          currentEnvelope.revision !== pendingPlan.contextRevision ||
+          snapshot(currentPrincipal) !== pendingPlan.principal
 
         if (contextChangedSinceConfirmation) {
           return this.result(
@@ -337,9 +503,18 @@ export class CapabilityRuntime {
       let argumentsToExecute: unknown
 
       try {
-        argumentsToExecute = parseStepArguments(capability, step)
+        argumentsToExecute = await parseStepArguments(capability, step)
       } catch {
         return failure(steps, index, completed, 'invalid_args', description)
+      }
+
+      let contextEnvelope: ContextEnvelope
+      let principal: Principal
+      try {
+        contextEnvelope = this.contextEnvelope()
+        principal = this.principal()
+      } catch {
+        return failure(steps, index, completed, 'stale', description)
       }
 
       const check = await checkStep(
@@ -349,6 +524,8 @@ export class CapabilityRuntime {
         () => {
           this.emit({ type: 'step_check', index, capability: step.capability })
         },
+        contextEnvelope,
+        principal,
       )
 
       const { reason: checkFailureReason } = check
@@ -358,24 +535,78 @@ export class CapabilityRuntime {
       if (signal?.aborted)
         return failure(steps, index, completed, 'cancelled', description)
 
-      const requiresConfirmation = !confirmed && capability.confirmation !== 'none'
+      const confirmationPolicy =
+        capability.policy?.confirmation ?? capability.confirmation
+      const requiresConfirmation = !confirmed && confirmationPolicy !== 'none'
 
       if (requiresConfirmation) {
+        let preview: unknown
+        try {
+          preview = capability.preview
+            ? safeData(
+                await capability.preview(
+                  safeData(argumentsToExecute),
+                  contextEnvelope,
+                  principal,
+                ),
+              )
+            : {
+                capability: step.capability,
+                effect: capability.effect,
+                risk: capability.risk ?? 'medium',
+              }
+        } catch {
+          return failure(steps, index, completed, 'check_error', description)
+        }
+
+        const previewToken = traceId()
+        const expiresAt =
+          this.now() + (this.options.confirmationTtlMs ?? DEFAULT_CONFIRMATION_TTL_MS)
         this.emit({ type: 'confirmation_required', index, capability: step.capability })
-        this.pending = { steps, index, completed, context: check.context, description }
-        return confirmation(steps, index, completed, capability.effect, description)
+        this.pending = {
+          steps,
+          index,
+          completed,
+          context: snapshot(contextEnvelope.data),
+          contextRevision: contextEnvelope.revision,
+          principal: snapshot(principal),
+          previewToken,
+          expiresAt,
+          description,
+        }
+        return confirmation(steps, index, completed, capability.effect, description, {
+          preview,
+          previewToken,
+          expiresAt,
+        })
       }
 
       confirmed = false
 
+      let executionResult: unknown
       try {
         this.emit({ type: 'step_execute', index, capability: step.capability })
-        await capability.execute(argumentsToExecute)
+        executionResult = await capability.execute(argumentsToExecute)
       } catch {
         return failure(steps, index, completed, 'execution_error', description)
       }
 
-      completed = [...completed, { index, step }]
+      if (capability.resultSchema !== undefined) {
+        let publicExecutionResult: unknown
+        try {
+          publicExecutionResult = safeData(
+            await parseSchema(capability.resultSchema, executionResult),
+          )
+        } catch {
+          return failure(steps, index, completed, 'invalid_result', description)
+        }
+
+        completed = [...completed, { index, step, result: publicExecutionResult }]
+      }
+
+      if (capability.resultSchema === undefined) {
+        completed = [...completed, { index, step }]
+      }
     }
 
     return completedResult(completed, description)

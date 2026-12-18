@@ -2,6 +2,11 @@
 
 # @aireachable/mcp
 
+Все вызовы проходят общие проверки Core. MCP может только предложить действие:
+`pending` возвращается как `INTERACTION_REQUIRED`, а подтверждение остается у
+доверенной части приложения. Публичные ошибки содержат только стабильные
+редактированные metadata.
+
 **Register once. Connect any compatible AI.** Node.js-адаптер MCP для
 зарегистрированных capabilities AIReachable Core. Браузерные сессии не
 подключаются: мост WebMCP → Node — отдельная будущая задача.

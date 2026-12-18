@@ -1,4 +1,9 @@
-import type { Capability, FailedStep } from '../types/index.js'
+import type {
+  Capability,
+  ContextEnvelope,
+  FailedStep,
+  Principal,
+} from '../types/index.js'
 import { safeData, snapshot } from '../validation/safe-data.js'
 
 type CheckResult =
@@ -14,6 +19,8 @@ export async function checkStep(
   argumentsToCheck: unknown,
   getContext: () => unknown,
   onCheck: () => void,
+  contextEnvelope?: ContextEnvelope,
+  principal?: Principal,
 ): Promise<CheckResult> {
   try {
     onCheck()
@@ -33,6 +40,27 @@ export async function checkStep(
 
     if (isUnauthorized) {
       return { reason: 'denied' }
+    }
+
+    const requiredPermissions = capability.policy?.permissions ?? []
+    const grantedPermissions = new Set(principal?.permissions ?? [])
+    const lacksPermission = requiredPermissions.some(
+      (permission) => !grantedPermissions.has(permission),
+    )
+
+    if (lacksPermission) return { reason: 'denied' }
+
+    if (capability.precondition) {
+      if (!contextEnvelope || !principal) return { reason: 'denied' }
+
+      const preconditionHolds =
+        (await capability.precondition(
+          safeData(argumentsToCheck),
+          safeData(contextEnvelope) as ContextEnvelope,
+          safeData(principal) as Principal,
+        )) === true
+
+      if (!preconditionHolds) return { reason: 'conflict' }
     }
 
     const contextChangedDuringChecks = snapshot(getContext()) !== contextBeforeChecks

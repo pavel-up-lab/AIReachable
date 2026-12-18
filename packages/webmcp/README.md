@@ -1,5 +1,10 @@
 # @aireachable/webmcp
 
+WebMCP can describe and propose, but cannot approve. Proposals enter the same
+Core policy and execution path and a pending response carries the stable
+`INTERACTION_REQUIRED` error metadata. The host owns principals, confirmation
+and authoritative backend authorization.
+
 Optional WebMCP adapter for an **external planner**. The browser agent reads
 `aireachable.describe` to receive the current context and the names, descriptions
 and parameter schemas of available actions, then submits its own proposal through

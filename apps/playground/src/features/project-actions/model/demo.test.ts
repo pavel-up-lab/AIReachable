@@ -52,8 +52,10 @@ describe('front-end project workspace', () => {
     ])
     expect(capabilities.every(({ effect }) => effect === 'local')).toBe(true)
     const create = capabilities.find(({ name }) => name === 'project.create')!
-    expect(() => create.schema.parse({ ...fields, unexpected: true })).toThrow()
-    expect(() => create.schema.parse({ ...fields, name: '' })).toThrow()
+    const schema = create.schema
+    if (!('parse' in schema)) throw new Error('expected legacy fixture schema')
+    expect(() => schema.parse({ ...fields, unexpected: true })).toThrow()
+    expect(() => schema.parse({ ...fields, name: '' })).toThrow()
   })
 
   it('lets the assistant create and edit records only after confirmation', async () => {

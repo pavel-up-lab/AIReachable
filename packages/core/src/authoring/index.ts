@@ -9,7 +9,15 @@ export type { ArgumentField, ArgumentShape, ArgumentValues } from './arguments.j
 type Schema<T> = Capability<T>['schema']
 type Options<T> = Pick<
   Capability<T>,
-  'parameters' | 'available' | 'authorize' | 'confirmation'
+  | 'parameters'
+  | 'available'
+  | 'authorize'
+  | 'confirmation'
+  | 'resultSchema'
+  | 'risk'
+  | 'policy'
+  | 'precondition'
+  | 'preview'
 >
 type Arguments<T> = { schema: Schema<T>; parameters: unknown }
 type InlineCapability<S extends ArgumentShape> = Omit<
@@ -98,7 +106,7 @@ export function createCapabilityBuilder(planner: Planner) {
     add,
     build(
       getContext: () => unknown,
-      options?: Pick<RuntimeOptions, 'onEvent'>,
+      options?: Omit<RuntimeOptions, 'planner' | 'capabilities' | 'getContext'>,
     ): CapabilityRuntime {
       return new CapabilityRuntime({
         planner,

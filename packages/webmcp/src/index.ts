@@ -1,4 +1,5 @@
-import type { PlanRequest, RuntimeStatus } from '@aireachable/core'
+import { errorFromStatus } from '@aireachable/core'
+import type { PlanRequest, RuntimeError, RuntimeStatus } from '@aireachable/core'
 
 export const CONTEXT_TOOL_NAME = 'aireachable.describe'
 export const SUBMIT_TOOL_NAME = 'aireachable.submit'
@@ -9,6 +10,7 @@ type ToolResult = {
   unattemptedCount: number
   /** True when a failed step may have run; inspect the application before retrying. */
   outcomeUnknown?: boolean
+  error?: RuntimeError
 }
 
 type ToolDefinition = {
@@ -143,6 +145,7 @@ export async function registerPlanTools(
             )
 
             if (controller.signal.aborted || options.signal.aborted) return unavailable
+            const error = errorFromStatus(result)
 
             return {
               status: result.status,
@@ -151,6 +154,7 @@ export async function registerPlanTools(
               ...(result.status === 'failed' && result.failed.outcomeUnknown
                 ? { outcomeUnknown: true }
                 : {}),
+              ...(error === undefined ? {} : { error }),
             }
           } catch {
             return unavailable

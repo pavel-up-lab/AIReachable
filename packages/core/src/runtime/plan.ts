@@ -4,9 +4,12 @@ import type {
   FailedStep,
   PlanRequest,
   RuntimeStatus,
+  RuntimeError,
   Step,
 } from '../types/index.js'
 import { safeData } from '../validation/safe-data.js'
+import { parseSchema } from '../validation/schema.js'
+import { errorForReason } from './errors.js'
 
 type FailedReason = FailedStep['reason']
 const NEXT_STEP_OFFSET = 1
@@ -19,11 +22,16 @@ type EmptyStatus =
   | 'stale_planning'
   | 'cancelled'
 
-export function emptyResult(status: EmptyStatus, description?: string): RuntimeStatus {
+export function emptyResult(
+  status: EmptyStatus,
+  description?: string,
+  error?: RuntimeError,
+): RuntimeStatus {
   return {
     status,
     completed: [],
     unattempted: [],
+    ...(error === undefined ? {} : { error }),
     ...(description === undefined ? {} : { description }),
   }
 }
@@ -36,6 +44,7 @@ export function failure(
   description?: string,
 ): RuntimeStatus {
   const failedStep = steps[index]!
+  const error = errorForReason(reason)
 
   return {
     status: 'failed',
@@ -44,7 +53,8 @@ export function failure(
       index,
       step: failedStep,
       reason,
-      outcomeUnknown: reason === 'execution_error',
+      outcomeUnknown: reason === 'execution_error' || reason === 'invalid_result',
+      error,
     },
     unattempted: steps.slice(index + NEXT_STEP_OFFSET),
     ...(description === undefined ? {} : { description }),
@@ -74,6 +84,11 @@ export function confirmation(
   completed: CompletedStep[],
   effect: Capability['effect'],
   description?: string,
+  confirmationData?: {
+    preview?: unknown
+    previewToken: string
+    expiresAt: number
+  },
 ): RuntimeStatus {
   const stepAwaitingConfirmation = steps[index]!
 
@@ -84,6 +99,7 @@ export function confirmation(
     effect,
     plan: steps.slice(),
     unattempted: steps.slice(index),
+    ...confirmationData,
     ...(description === undefined ? {} : { description }),
   }
 }
@@ -113,11 +129,11 @@ export function plannerCapabilities(
 }
 
 /** Revalidate the original data after parsing: schemas may transform or drop fields. */
-export function parseStepArguments(
+export async function parseStepArguments(
   capability: Capability<unknown>,
   step: Step,
-): unknown {
-  const parsedArguments = safeData(capability.schema.parse(safeData(step.args)))
+): Promise<unknown> {
+  const parsedArguments = safeData(await parseSchema(capability.schema, step.args))
   const argumentsWereTransformed =
     JSON.stringify(parsedArguments) !== JSON.stringify(step.args)
 

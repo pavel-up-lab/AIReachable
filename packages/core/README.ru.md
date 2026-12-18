@@ -2,6 +2,13 @@
 
 # @aireachable/core
 
+P0 runtime поддерживает Standard Schema V1 для входа и результата,
+декларативные effects/policies, доверенный host-owned principal,
+`ContextEnvelope`, preconditions, одноразовые preview-токены и стабильные
+редактированные ошибки. MCP/WebMCP проходят через тот же execution path и не
+могут подтверждать действие. Полная матрица требований и честные границы
+гарантий: [`docs/p0-runtime.md`](../../docs/p0-runtime.md).
+
 Независимое от UI ядро AIReachable. Приложение регистрирует функции и передаёт `Planner`; ядро проверяет JSON-план и вызывает только эти функции. В пакете нет транспорта модели, управления DOM, роутера или backend.
 
 ## Публичные экспорты
